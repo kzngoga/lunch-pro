@@ -6,9 +6,9 @@ type Props = ComponentProps<"select"> & { label: string; options: [string | numb
 
 export function SelectField({ label, id, options, className, ...props }: Props) {
   return (
-    <label htmlFor={id} className="flex flex-col gap-1.5 text-[15px] font-semibold">
+    <label htmlFor={id} className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">
       {label}
-      <select id={id} name={id} className={cn(control, "font-normal", className)} {...props}>
+      <select id={id} name={id} className={cn(control, "truncate font-normal", className)} {...props}>
         {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
       </select>
     </label>

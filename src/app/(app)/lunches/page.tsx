@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
+import { LinkPending } from "@/components/link-pending";
 import { LunchToggle } from "@/components/lunch-toggle";
 import { addDays, weekday } from "@/lib/dates";
 import { longDate, lunchCount, money, monthName } from "@/lib/format";
@@ -28,7 +28,7 @@ export default async function MyLunchesPage({ searchParams }: PageProps<"/lunche
   const step = (by: number) => addDays(by < 0 ? data.from : data.to, by).slice(0, 7);
 
   return (
-    <AppShell active={viewer.role === "manager" ? "/my-lunch" : "/lunches"} manager={viewer.role === "manager"} secondsLeft={status.open ? status.secondsLeft : null}>
+    <>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
         <h1 className="text-3xl font-extrabold">My lunches</h1>
         {owed > 0 && (
@@ -42,9 +42,9 @@ export default async function MyLunchesPage({ searchParams }: PageProps<"/lunche
           </div>
         )}
         <div className="flex items-center justify-between">
-          <Link href={`/lunches?month=${step(-1)}`} aria-label="Previous month" className="flex size-11 items-center justify-center rounded-lg border text-xl">‹</Link>
+          <Link href={`/lunches?month=${step(-1)}`} aria-label="Previous month" className="flex size-11 items-center justify-center rounded-lg border text-xl"><LinkPending>‹</LinkPending></Link>
           <h2 className="text-lg font-bold">{monthName(month)}</h2>
-          <Link href={`/lunches?month=${step(1)}`} aria-label="Next month" className="flex size-11 items-center justify-center rounded-lg border text-xl">›</Link>
+          <Link href={`/lunches?month=${step(1)}`} aria-label="Next month" className="flex size-11 items-center justify-center rounded-lg border text-xl"><LinkPending>›</LinkPending></Link>
         </div>
         <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
           {columns.map((d) => <div key={d} className="text-center text-sm text-muted-foreground">{WEEK[d - 1]}</div>)}
@@ -71,6 +71,6 @@ export default async function MyLunchesPage({ searchParams }: PageProps<"/lunche
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

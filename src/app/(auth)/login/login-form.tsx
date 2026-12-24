@@ -9,7 +9,7 @@ export function LoginForm() {
       submit="Log in"
       onSubmit={async (values) => {
         const { error } = await send("POST", "/api/auth/sign-in/email", values);
-        if (!error) reloadTo("/");
+        if (!error) await reloadTo("/");
         return error;
       }}
     >

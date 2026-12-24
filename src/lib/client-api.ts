@@ -14,4 +14,7 @@ export async function send<T = unknown>(method: string, url: string, data?: unkn
 }
 
 // A full load clears data cached for the previous login
-export const reloadTo = (path: string) => window.location.assign(path);
+export function reloadTo(path: string) {
+  window.location.assign(path);
+  return new Promise<void>((resolve) => setTimeout(resolve, 10_000));
+}

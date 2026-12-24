@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
 import { SelectField } from "@/components/select-field";
 import { addDays } from "@/lib/dates";
 import { listCompanies } from "@/lib/company-list";
 import { longDate, lunchCount, shortWeekday } from "@/lib/format";
 import { dayStatus, listLunches } from "@/lib/lunches";
+import { SubmitButton } from "@/components/submit-button";
 import { control } from "@/lib/styles";
 import { listPeople } from "@/lib/users";
 import { isoDate } from "@/lib/validation";
@@ -43,19 +44,19 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <AppShell active="/history" manager secondsLeft={status.open ? status.secondsLeft : null}>
+    <>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
         <div>
           <h1 className="text-3xl font-extrabold">Lunch history</h1>
           <p className="text-muted-foreground">{lunchCount(rows.length)} from {longDate(from)} to {longDate(to)}</p>
         </div>
-        <form className="grid grid-cols-2 items-end gap-3 md:grid-cols-5">
-          <label className="flex flex-col gap-1.5 text-[15px] font-semibold">From<input type="date" name="from" defaultValue={from} className={`${control} font-normal`} /></label>
-          <label className="flex flex-col gap-1.5 text-[15px] font-semibold">To<input type="date" name="to" defaultValue={to} className={`${control} font-normal`} /></label>
+        <Form action="/history" className="grid grid-cols-2 items-end gap-3 lg:grid-cols-5">
+          <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">From<input type="date" name="from" defaultValue={from} className={`${control} font-normal`} /></label>
+          <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">To<input type="date" name="to" defaultValue={to} className={`${control} font-normal`} /></label>
           <SelectField id="company" label="Company" defaultValue={company} options={[["", "All companies"], ...companies.map((c) => [c.id, c.name] as [number, string]), ["none", "No company"]]} />
           <SelectField id="person" label="Person" defaultValue={person} options={[["", "Everyone"], ...people.filter((p) => p.status !== "pending").map((p) => [p.id, p.name] as [string, string])]} />
-          <button type="submit" className="col-span-2 h-12 cursor-pointer rounded-xl bg-primary font-bold text-primary-foreground md:col-span-1">Show</button>
-        </form>
+          <SubmitButton className="col-span-2 bg-primary text-primary-foreground lg:col-span-1">Show</SubmitButton>
+        </Form>
         {problem && <p role="alert" className="font-medium text-destructive">{problem}</p>}
         {!problem && !rows.length && <p className="rounded-2xl border px-4 py-6 text-center text-muted-foreground">No lunches in this period.</p>}
         {rows.length > 0 && (
@@ -104,12 +105,12 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
             </div>
           </>
         )}
-        <form action="/" className="flex flex-wrap items-end gap-3 rounded-2xl border p-4">
-          <label className="flex flex-col gap-1.5 text-[15px] font-semibold">Fix a day<input type="date" name="date" required max={addDays(status.today, 31)} className={`${control} font-normal`} /></label>
-          <button type="submit" className="h-12 cursor-pointer rounded-xl border px-5 font-semibold">Open day</button>
+        <Form action="/" className="flex flex-wrap items-end gap-3 rounded-2xl border p-4">
+          <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">Fix a day<input type="date" name="date" defaultValue={addDays(status.today, -1)} required max={addDays(status.today, 31)} className={`${control} font-normal`} /></label>
+          <SubmitButton className="border px-5 font-semibold">Open day</SubmitButton>
           <p className="w-full text-sm text-muted-foreground">Add or remove someone who forgot.</p>
-        </form>
+        </Form>
       </div>
-    </AppShell>
+    </>
   );
 }

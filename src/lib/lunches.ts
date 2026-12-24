@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, isNull, lte, type SQL } from "drizzle-orm";
+import { cache } from "react";
 import { getDb } from "@/db";
 import { closingOverrides, companies, lunches, lunchPrices, settings, user } from "@/db/schema";
 import { ApiError } from "./api";
@@ -6,13 +7,13 @@ import { addDays, now, toSeconds, weekday } from "./dates";
 
 export const DAYS_AHEAD = 31;
 
-export async function loadSettings() {
+export const loadSettings = cache(async () => {
   const [row] = await getDb().select().from(settings).where(eq(settings.id, 1));
   if (!row) throw new ApiError(500, "Settings are missing. Run the seed script.");
   return row;
-}
+});
 
-export async function dayStatus(date?: string) {
+export const dayStatus = cache(async (date?: string) => {
   const config = await loadSettings();
   const current = now(config.timeZone);
   const day = date ?? current.date;
@@ -31,7 +32,7 @@ export async function dayStatus(date?: string) {
     open: isLunchDay && inRange && (left === null || left > 0),
     secondsLeft: left === null ? null : Math.max(0, left),
   };
-}
+});
 
 async function priceFor(date: string) {
   const db = getDb();

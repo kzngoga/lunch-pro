@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
 import { LogoutButton } from "@/components/logout-button";
-import { dayStatus } from "@/lib/lunches";
 import { requireManagerViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "More · Lunch Pro" };
@@ -17,9 +15,8 @@ const links = [
 
 export default async function MorePage() {
   await requireManagerViewer();
-  const day = await dayStatus();
   return (
-    <AppShell active="/more" manager secondsLeft={day.open ? day.secondsLeft : null}>
+    <>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
         <h1 className="text-3xl font-extrabold">More</h1>
         <ul className="flex flex-col divide-y rounded-2xl border">
@@ -34,6 +31,6 @@ export default async function MorePage() {
         </ul>
         <LogoutButton />
       </div>
-    </AppShell>
+    </>
   );
 }

@@ -1,6 +1,5 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
 import { Countdown } from "@/components/countdown";
 import { LunchToggle } from "@/components/lunch-toggle";
 import { Plate } from "@/components/plate";
@@ -11,7 +10,7 @@ import { longDate, lunchCount, shortWeekday } from "@/lib/format";
 import { DAYS_AHEAD, dayStatus, loadSettings } from "@/lib/lunches";
 import type { Viewer } from "@/lib/viewer";
 
-export async function MyLunchToday({ viewer, active }: { viewer: Viewer; active: string }) {
+export async function MyLunchToday({ viewer }: { viewer: Viewer }) {
   const status = await dayStatus();
   const { lunchDays } = await loadSettings();
   const { today } = status;
@@ -33,7 +32,7 @@ export async function MyLunchToday({ viewer, active }: { viewer: Viewer; active:
     : status.isLunchDay ? "If you still want lunch, ask the manager to add you." : "You can sign up for the coming days.";
 
   return (
-    <AppShell active={active} manager={viewer.role === "manager"} secondsLeft={viewer.role === "manager" ? status.secondsLeft : null}>
+    <>
       <section className="bg-foreground px-4 pt-2 pb-8 text-background">
         <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 text-center">
           <p className="text-[15px]">{longDate(today)}</p>
@@ -78,6 +77,6 @@ export async function MyLunchToday({ viewer, active }: { viewer: Viewer; active:
           </p>
         </div>
       </section>
-    </AppShell>
+    </>
   );
 }

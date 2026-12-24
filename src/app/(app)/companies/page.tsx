@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { AppShell } from "@/components/app-shell";
 import { listCompanies } from "@/lib/company-list";
 import { money } from "@/lib/format";
-import { dayStatus, loadSettings } from "@/lib/lunches";
+import { loadSettings } from "@/lib/lunches";
 import { requireManagerViewer } from "@/lib/viewer";
 import { CompanyDialog } from "./forms";
 
@@ -16,9 +15,8 @@ export default async function CompaniesPage() {
   await requireManagerViewer();
   const companies = await listCompanies();
   const { currency } = await loadSettings();
-  const day = await dayStatus();
   return (
-    <AppShell active="/companies" manager secondsLeft={day.open ? day.secondsLeft : null}>
+    <>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -43,6 +41,6 @@ export default async function CompaniesPage() {
           {!companies.length && <li className="px-4 py-6 text-center text-muted-foreground">No companies yet.</li>}
         </ul>
       </div>
-    </AppShell>
+    </>
   );
 }

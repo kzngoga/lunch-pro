@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
+import { LinkPending } from "@/components/link-pending";
 import { addDays, dateIn } from "@/lib/dates";
 import { longDate, lunchCount } from "@/lib/format";
 import { listCompanies } from "@/lib/company-list";
@@ -48,12 +48,12 @@ export async function ManagerToday({ date }: { date?: string }) {
   );
 
   return (
-    <AppShell active={isToday ? "/" : "/history"} manager secondsLeft={todayStatus.open ? todayStatus.secondsLeft : null}>
+    <>
       <div className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-6 md:grid-cols-[1fr_300px] md:grid-rows-[auto_1fr] md:items-start">
           <div className="md:col-start-1">
             <h1 className="text-3xl font-extrabold">{isToday ? "Today’s lunches" : longDate(day)}</h1>
             <p className="text-muted-foreground">
-              {isToday ? `${longDate(day)}. ${status.isLunchDay ? `Sign-up ${status.open ? "closes" : "closed"} at ${status.closingTime}.` : "Not a lunch day."}` : <Link href="/" className="font-semibold text-link underline">Back to today</Link>}
+              {isToday ? `${longDate(day)}. ${status.isLunchDay ? `Sign-up ${status.open ? "closes" : "closed"} at ${status.closingTime}.` : "Not a lunch day."}` : <Link href="/" className="font-semibold text-link underline"><LinkPending>Back to today</LinkPending></Link>}
             </p>
           </div>
         <div className="order-last flex flex-col gap-4 md:order-none md:col-start-1">
@@ -90,6 +90,6 @@ export async function ManagerToday({ date }: { date?: string }) {
           {waiting}
         </aside>
       </div>
-    </AppShell>
+    </>
   );
 }

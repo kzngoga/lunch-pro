@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
 import { ApiError } from "@/lib/api";
 import { listCompanies } from "@/lib/company-list";
 import { addDays } from "@/lib/dates";
@@ -8,6 +8,7 @@ import { dayList, lunchCount, money } from "@/lib/format";
 import { suggestPeriod } from "@/lib/invoice-suggestion";
 import { invoiceRequest, listUnbilled, previewInvoice } from "@/lib/invoices";
 import { dayStatus, listLunches, loadSettings } from "@/lib/lunches";
+import { SubmitButton } from "@/components/submit-button";
 import { control } from "@/lib/styles";
 import { listPeople } from "@/lib/users";
 import { requireManagerViewer } from "@/lib/viewer";
@@ -57,7 +58,7 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/invoi
     : [];
 
   return (
-    <AppShell active="/invoices" manager secondsLeft={status.open ? status.secondsLeft : null}>
+    <>
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6">
         <div>
           <h1 className="text-3xl font-extrabold">New invoice</h1>
@@ -65,12 +66,12 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/invoi
         </div>
         <PayerSelect value={payer} options={options} />
         {payer && (
-          <form key={`${payer}:${request.from}:${request.to}`} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+          <Form action="/invoices/new" key={`${payer}:${request.from}:${request.to}`} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
             <input type="hidden" name="payer" value={payer} />
-            <label className="flex flex-col gap-1.5 text-[15px] font-semibold">From<input type="date" name="from" defaultValue={request.from} max={lastClosed} required className={`${control} font-normal`} /></label>
-            <label className="flex flex-col gap-1.5 text-[15px] font-semibold">To<input type="date" name="to" defaultValue={request.to} max={lastClosed} required className={`${control} font-normal`} /></label>
-            <button type="submit" className="col-span-2 h-12 cursor-pointer rounded-xl border font-semibold sm:col-span-1">Update</button>
-          </form>
+            <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">From<input type="date" name="from" defaultValue={request.from} max={lastClosed} required className={`${control} font-normal`} /></label>
+            <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">To<input type="date" name="to" defaultValue={request.to} max={lastClosed} required className={`${control} font-normal`} /></label>
+            <SubmitButton className="col-span-2 border font-semibold sm:col-span-1">Update</SubmitButton>
+          </Form>
         )}
         {problem && <p role="alert" className="font-medium text-destructive">{problem}</p>}
         {preview && !preview.rows.length && <p className="rounded-2xl border px-4 py-6 text-center text-muted-foreground">No lunches to invoice in these dates.</p>}
@@ -97,6 +98,6 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/invoi
         )}
         <Link href="/invoices" className="self-center font-semibold text-link underline">Cancel</Link>
       </div>
-    </AppShell>
+    </>
   );
 }

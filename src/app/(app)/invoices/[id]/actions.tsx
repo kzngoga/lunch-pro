@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { BigButton, ErrorText } from "@/components/form";
 import { send } from "@/lib/client-api";
 import { downloadInvoice } from "@/lib/download-invoice";
@@ -12,6 +12,7 @@ type Props = { id: number; status: "paid" | "unpaid"; pdf: InvoicePdfData };
 export function InvoiceActions({ id, status, pdf }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   async function run(action: () => Promise<string | null>) {
@@ -22,7 +23,7 @@ export function InvoiceActions({ id, status, pdf }: Props) {
 
   const mark = () => run(async () => {
     const { error } = await send("PATCH", `/api/invoices/${id}`, { status: status === "paid" ? "unpaid" : "paid" });
-    router.refresh();
+    startRefresh(() => router.refresh());
     return error;
   });
 
@@ -39,9 +40,9 @@ export function InvoiceActions({ id, status, pdf }: Props) {
     <div className="flex flex-col gap-2">
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-col gap-2 sm:flex-row sm:*:w-auto sm:*:flex-auto">
-        <BigButton disabled={busy} onClick={() => run(async () => { await downloadInvoice(pdf); return null; })}>Download PDF</BigButton>
-        <BigButton variant="outline" disabled={busy} onClick={mark}>{status === "paid" ? "Mark as unpaid" : "Mark as paid"}</BigButton>
-        {status === "unpaid" && <BigButton variant="outline" disabled={busy} onClick={cancel}>Cancel invoice</BigButton>}
+        <BigButton disabled={busy || refreshing} onClick={() => run(async () => { await downloadInvoice(pdf); return null; })}>Download PDF</BigButton>
+        <BigButton variant="outline" disabled={busy || refreshing} onClick={mark}>{status === "paid" ? "Mark as unpaid" : "Mark as paid"}</BigButton>
+        {status === "unpaid" && <BigButton variant="outline" disabled={busy || refreshing} onClick={cancel}>Cancel invoice</BigButton>}
       </div>
     </div>
   );

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
 import { LogoutButton } from "@/components/logout-button";
-import { dayStatus } from "@/lib/lunches";
 import { requireViewer } from "@/lib/viewer";
 import { NewCode, ProfileForm } from "./forms";
 
@@ -10,9 +8,8 @@ export const metadata: Metadata = { title: "Account · Lunch Pro" };
 
 export default async function AccountPage() {
   const viewer = await requireViewer();
-  const status = await dayStatus();
   return (
-    <AppShell active="/account" manager={viewer.role === "manager"} secondsLeft={status.open ? status.secondsLeft : null}>
+    <>
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
         <h1 className="text-3xl font-extrabold">Account</h1>
         <ProfileForm name={viewer.name} email={viewer.email} phone={viewer.phone ?? ""} />
@@ -25,6 +22,6 @@ export default async function AccountPage() {
         {viewer.role === "manager" && <NewCode />}
         <LogoutButton />
       </div>
-    </AppShell>
+    </>
   );
 }

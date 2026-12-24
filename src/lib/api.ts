@@ -1,5 +1,6 @@
 import { APIError } from "better-auth";
 import { z } from "zod";
+import { withRequestDb } from "@/db";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -30,7 +31,7 @@ export function handle<C>(fn: (request: Request, context: C) => Promise<unknown>
   return async (request: Request, context: C) => {
     try {
       checkOrigin(request);
-      const result = await fn(request, context);
+      const result = await withRequestDb(() => fn(request, context));
       return result instanceof Response ? result : Response.json(result ?? { ok: true });
     } catch (error) {
       return errorResponse(error);

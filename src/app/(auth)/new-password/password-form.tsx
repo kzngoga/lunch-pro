@@ -10,7 +10,7 @@ export function PasswordForm() {
       onSubmit={async ({ currentPassword, newPassword, repeat }) => {
         if (newPassword !== repeat) return "The new passwords don’t match.";
         const { error } = await send("POST", "/api/me/password", { currentPassword, newPassword });
-        if (!error) reloadTo("/");
+        if (!error) await reloadTo("/");
         return error;
       }}
     >

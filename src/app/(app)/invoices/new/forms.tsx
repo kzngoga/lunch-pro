@@ -1,15 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { BigButton, ErrorText } from "@/components/form";
 import { SelectField } from "@/components/select-field";
 import { send } from "@/lib/client-api";
 
 export function PayerSelect({ value, options }: { value: string; options: [string, string][] }) {
   const router = useRouter();
+  const [loading, startLoading] = useTransition();
   // Choosing a payer reloads with suggested dates
-  return <SelectField id="payer" label="Invoice for" value={value} onChange={(e) => router.push(`/invoices/new?payer=${e.target.value}`)} options={[["", "Choose…"], ...options]} />;
+  return <SelectField id="payer" label="Invoice for" value={value} aria-busy={loading} className={loading ? "animate-pulse" : undefined} onChange={(e) => startLoading(() => router.push(`/invoices/new?payer=${e.target.value}`))} options={[["", "Choose…"], ...options]} />;
 }
 
 type Request = { companyId?: number; userId?: string; from: string; to: string };

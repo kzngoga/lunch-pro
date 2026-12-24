@@ -15,7 +15,7 @@ export function SignupForm({ companies }: { companies: { id: number; name: strin
           phone: phone || undefined,
           companyId: company === "none" ? undefined : Number(company),
         });
-        if (!error) reloadTo("/pending");
+        if (!error) await reloadTo("/pending");
         return error;
       }}
     >

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
 import { StatusBadge } from "@/components/status-badge";
 import { lunchCount, money, period } from "@/lib/format";
 import { listInvoices, listUnbilled } from "@/lib/invoices";
-import { dayStatus, loadSettings } from "@/lib/lunches";
+import { loadSettings } from "@/lib/lunches";
 import { requireManagerViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Invoices · Lunch Pro" };
@@ -14,11 +13,10 @@ export default async function InvoicesPage() {
   const invoices = await listInvoices();
   const unbilled = await listUnbilled();
   const { currency } = await loadSettings();
-  const day = await dayStatus();
   const unpaid = invoices.filter((i) => i.status === "unpaid");
 
   return (
-    <AppShell active="/invoices" manager secondsLeft={day.open ? day.secondsLeft : null}>
+    <>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -65,6 +63,6 @@ export default async function InvoicesPage() {
           </section>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
