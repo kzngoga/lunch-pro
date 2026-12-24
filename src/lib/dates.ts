@@ -12,6 +12,9 @@ export function now(timeZone: string) {
 
 export const today = (timeZone: string) => now(timeZone).date;
 
+export const dateIn = (timeZone: string, moment: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone }).format(moment);
+
 export function addDays(date: string, days: number) {
   return new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 }

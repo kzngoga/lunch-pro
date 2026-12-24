@@ -13,6 +13,7 @@ A coffee shop cooks lunch for an office. Lunches are recorded daily and paid lat
 - A lunch is paid by the person's company or by the person. A person may have no company.
 - One lunch price for all, in RWF. A new price applies from its start date.
 - Invoices per company and period, bills per self-paying person, downloaded as PDF and marked paid or unpaid.
+- A mistaken invoice can be cancelled while unpaid, which frees its lunches.
 - The app sends no email. Managers send invoices themselves; there is no send button.
 - A manager resets an employee's password to a temporary one, which must be changed at the next login.
 - Each manager gets a recovery code, shown once, to reset their own password. Using it creates a new one; another manager or a script can reissue it.
