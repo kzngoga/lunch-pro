@@ -49,14 +49,14 @@ export async function ManagerToday({ date }: { date?: string }) {
 
   return (
     <AppShell active={isToday ? "/" : "/history"} manager secondsLeft={todayStatus.open ? todayStatus.secondsLeft : null}>
-      <div className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-6 md:grid-cols-[1fr_300px] md:items-start">
-        <div className="flex flex-col gap-4">
-          <div>
+      <div className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-6 md:grid-cols-[1fr_300px] md:grid-rows-[auto_1fr] md:items-start">
+          <div className="md:col-start-1">
             <h1 className="text-3xl font-extrabold">{isToday ? "Today’s lunches" : longDate(day)}</h1>
             <p className="text-muted-foreground">
               {isToday ? `${longDate(day)}. ${status.isLunchDay ? `Sign-up ${status.open ? "closes" : "closed"} at ${status.closingTime}.` : "Not a lunch day."}` : <Link href="/" className="font-semibold text-link underline">Back to today</Link>}
             </p>
           </div>
+        <div className="order-last flex flex-col gap-4 md:order-none md:col-start-1">
           <div className="flex flex-wrap gap-2">
             <AddPerson date={day} title={isToday ? "Add to today’s lunch" : `Add to ${longDate(day)}`} people={candidates} />
             {isToday && status.isLunchDay && <ChangeClosing current={status.closingTime} usual={status.usualClosingTime} />}
@@ -76,7 +76,7 @@ export async function ManagerToday({ date }: { date?: string }) {
             {!lunches.length && <li className="px-4 py-6 text-center text-muted-foreground">No one has signed up yet.</li>}
           </ul>
         </div>
-        <aside className="order-first flex flex-col gap-4 md:order-none">
+        <aside className="flex flex-col gap-4 md:col-start-2 md:row-span-2 md:row-start-1">
           <section className="rounded-2xl bg-foreground p-5 text-background">
             <h2 className="font-semibold">{isToday ? "Lunches to cook today" : "Lunches that day"}</h2>
             <p className="text-6xl font-extrabold text-highlight tabular-nums">{lunches.length}</p>

@@ -15,13 +15,17 @@ const managerTabs = [
   { href: "/history", label: "History" },
   { href: "/people", label: "People" },
   { href: "/companies", label: "Companies" },
+  { href: "/invoices", label: "Invoices" },
   { href: "/settings", label: "Settings" },
   { href: "/my-lunch", label: "My lunch" },
   { href: "/account", label: "Account" },
 ];
 
 // Phones show fewer tabs and keep the rest under More
-const managerPhoneTabs = [...managerTabs.slice(0, 3), { href: "/more", label: "More" }];
+const managerPhoneTabs = [
+  ...managerTabs.filter(({ href }) => ["/", "/history", "/invoices"].includes(href)),
+  { href: "/more", label: "More" },
+];
 
 type Props = { active: string; manager?: boolean; secondsLeft?: number | null; children: ReactNode };
 
@@ -35,7 +39,7 @@ export function AppShell({ active, manager, secondsLeft, children }: Props) {
         key={href}
         href={href}
         aria-current={href === selected ? "page" : undefined}
-        className={cn("flex min-h-12 items-center justify-center rounded-lg px-3 text-[15px]", href === selected ? current : idle)}
+        className={cn("flex min-h-12 items-center justify-center rounded-lg px-2.5 text-[15px] whitespace-nowrap", href === selected ? current : idle)}
       >
         {label}
       </Link>
@@ -46,11 +50,11 @@ export function AppShell({ active, manager, secondsLeft, children }: Props) {
       <header className="bg-foreground text-background">
         <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center gap-4 px-4">
           <Logo />
-          <nav aria-label="Main" className={cn("ml-4 hidden gap-1", manager ? "lg:flex" : "sm:flex")}>
+          <nav aria-label="Main" className={cn("hidden gap-1", manager ? "lg:flex" : "ml-4 sm:flex")}>
             {links(wide, active, "", "bg-primary font-bold text-primary-foreground")}
           </nav>
           {Boolean(secondsLeft) && (
-            <span className="ml-auto rounded-lg bg-highlight px-3 py-2 text-sm font-semibold text-foreground tabular-nums">
+            <span className="ml-auto rounded-lg bg-highlight px-3 py-2 text-sm font-semibold whitespace-nowrap text-foreground tabular-nums max-[359px]:px-2 max-[359px]:text-xs">
               Closes in <Countdown seconds={secondsLeft!} />
             </span>
           )}
