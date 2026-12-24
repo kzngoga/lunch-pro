@@ -1,0 +1,56 @@
+import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { companies, session, user } from "@/db/schema";
+import { ApiError } from "./api";
+
+export const publicUser = {
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  companyId: user.companyId,
+  companyName: companies.name,
+  billedTo: user.billedTo,
+  role: user.role,
+  status: user.status,
+};
+
+export async function findUser(id: string) {
+  const [found] = await getDb().select().from(user).where(eq(user.id, id));
+  if (!found) throw new ApiError(404, "Person not found.");
+  return found;
+}
+
+export async function checkPayer(companyId: number | null, billedTo: "company" | "self") {
+  if (billedTo === "company" && companyId === null) {
+    throw new ApiError(400, "Choose a company, or set them to pay for themselves.");
+  }
+  if (companyId !== null) {
+    const [company] = await getDb().select().from(companies).where(eq(companies.id, companyId));
+    if (!company) throw new ApiError(400, "Company not found.");
+  }
+}
+
+type Changes = Partial<Pick<typeof user.$inferInsert, "companyId" | "billedTo" | "role" | "status">>;
+
+export async function updateUser(id: string, changes: Changes) {
+  await getDb().transaction(async (tx) => {
+    // Locking active managers stops two requests removing the last two
+    const managers = await tx.select({ id: user.id }).from(user)
+      .where(and(eq(user.role, "manager"), eq(user.status, "active"))).for("update");
+    const [target] = await tx.select().from(user).where(eq(user.id, id)).for("update");
+    if (!target) throw new ApiError(404, "Person not found.");
+
+    const role = changes.role ?? target.role;
+    const status = changes.status ?? target.status;
+    if (role === "manager" && status !== "active") {
+      if (target.role !== "manager") throw new ApiError(400, "Only active people can be managers.");
+    }
+    const removesManager = managers.some((m) => m.id === id) && (role !== "manager" || status !== "active");
+    if (removesManager && managers.length === 1) throw new ApiError(409, "The last manager cannot be removed.");
+
+    const demoted = role !== "manager" || status !== "active";
+    await tx.update(user).set({ ...changes, ...(demoted ? { recoveryCodeHash: null } : {}) }).where(eq(user.id, id));
+    if (status === "inactive") await tx.delete(session).where(eq(session.userId, id));
+  });
+}

@@ -1,5 +1,6 @@
-import { betterAuth } from "better-auth";
+import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { eq } from "drizzle-orm";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 
@@ -11,11 +12,39 @@ export function createAuth(db: Db) {
       additionalFields: {
         phone: { type: "string", required: false },
         companyId: { type: "number", required: false },
-        billedTo: { type: "string", required: false, input: false, defaultValue: "company" },
-        role: { type: "string", required: false, input: false, defaultValue: "employee" },
-        status: { type: "string", required: false, input: false, defaultValue: "pending" },
+        billedTo: { type: "string", required: false, input: false },
+        role: { type: "string", required: false, input: false },
+        status: { type: "string", required: false, input: false },
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (data) => {
+            const companyId = (data.companyId as number | null | undefined) ?? null;
+            if (companyId !== null) {
+              const [company] = await db.select().from(schema.companies).where(eq(schema.companies.id, companyId));
+              if (!company) throw new APIError("BAD_REQUEST", { message: "Choose a company from the list." });
+            }
+            const name = data.name.trim();
+            if (!name) throw new APIError("BAD_REQUEST", { message: "Enter your name." });
+            const billedTo = companyId === null ? "self" : "company";
+            return { data: { ...data, name, companyId, billedTo, role: "employee", status: "pending" } };
+          },
+        },
+      },
+      session: {
+        create: {
+          before: async (session) => {
+            const [found] = await db.select({ status: schema.user.status }).from(schema.user).where(eq(schema.user.id, session.userId));
+            if (found?.status === "inactive") throw new APIError("FORBIDDEN", { message: "This account is inactive." });
+          },
+        },
       },
     },
     rateLimit: { storage: "database" },
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] } },
   });
 }
+
+export type Auth = ReturnType<typeof createAuth>;

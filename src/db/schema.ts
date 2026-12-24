@@ -30,6 +30,8 @@ export const user = pgTable("user", {
   billedTo: billedToEnum("billed_to").notNull().default("company"),
   role: roleEnum("role").notNull().default("employee"),
   status: statusEnum("status").notNull().default("pending"),
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
+  recoveryCodeHash: text("recovery_code_hash"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

@@ -16,6 +16,7 @@ Needs Node 22, pnpm and PostgreSQL.
 ## Checks
 
 - `pnpm typecheck` and `pnpm lint`
+- `pnpm test` runs the API tests against a throwaway local database, `lunch_pro_test`.
 - `pnpm preview` runs the app in Cloudflare's runtime. It reads `.dev.vars`.
 
 ## Branches and hosting
@@ -23,3 +24,7 @@ Needs Node 22, pnpm and PostgreSQL.
 `develop` is the default branch. There is one Cloudflare app, `app`, at https://app.lunch-pro.workers.dev, deployed with `pnpm run deploy` and follows `staging`. It is the app people use; `production` is not deployed for now.
 
 To migrate or seed another database, point `ENV_FILE` at its env file: `ENV_FILE=.env.staging pnpm db:migrate`.
+
+## Lost recovery code
+
+`pnpm recovery-code <manager email>` prints a new one.
