@@ -1,10 +1,11 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { lunchPrices, settings } from "@/db/schema";
+import { lunches, lunchPrices, settings } from "@/db/schema";
 import { ApiError, body, handle } from "@/lib/api";
 import { today } from "@/lib/dates";
 import { requireManager } from "@/lib/session";
+import { isoDate, timeOfDay } from "@/lib/validation";
 
 async function current() {
   const db = getDb();
@@ -20,13 +21,13 @@ export const GET = handle(async (request) => {
 });
 
 const changes = z.object({
-  closingTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a time such as 10:00.").optional(),
+  closingTime: timeOfDay.optional(),
   lunchDays: z.array(z.number().int().min(1).max(7)).min(1, "Choose at least one day.").optional(),
   businessName: z.string().trim().max(200).optional(),
   paymentDetails: z.string().trim().max(1000).optional(),
   price: z.object({
     amount: z.number().int().positive("Enter a price above zero.").max(1_000_000),
-    effectiveFrom: z.iso.date("Enter a date."),
+    effectiveFrom: isoDate,
   }).optional(),
 });
 
@@ -43,6 +44,10 @@ export const PATCH = handle(async (request) => {
     if (price) {
       await tx.insert(lunchPrices).values(price)
         .onConflictDoUpdate({ target: lunchPrices.effectiveFrom, set: { amount: price.amount } });
+      // Lunches already signed up from that date take the price for their day
+      await tx.update(lunches)
+        .set({ price: sql`(select amount from lunch_prices p where p.effective_from <= ${lunches.date} order by p.effective_from desc limit 1)` })
+        .where(and(isNull(lunches.invoiceId), gte(lunches.date, price.effectiveFrom)));
     }
   });
   return current();

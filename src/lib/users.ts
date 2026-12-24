@@ -1,7 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, gte, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { companies, session, user } from "@/db/schema";
+import { companies, lunches, session, settings, user } from "@/db/schema";
 import { ApiError } from "./api";
+import { today } from "./dates";
 
 export const publicUser = {
   id: user.id,
@@ -52,5 +53,19 @@ export async function updateUser(id: string, changes: Changes) {
     const demoted = role !== "manager" || status !== "active";
     await tx.update(user).set({ ...changes, ...(demoted ? { recoveryCodeHash: null } : {}) }).where(eq(user.id, id));
     if (status === "inactive") await tx.delete(session).where(eq(session.userId, id));
+
+    const [config] = await tx.select({ timeZone: settings.timeZone }).from(settings);
+    const day = today(config?.timeZone ?? "Africa/Kigali");
+    const unbilled = and(eq(lunches.userId, id), isNull(lunches.invoiceId));
+    if (status === "inactive") await tx.delete(lunches).where(and(unbilled, gt(lunches.date, day)));
+    // Coming lunches follow the person's new payer
+    if (changes.billedTo !== undefined || changes.companyId !== undefined) {
+      await tx.update(lunches)
+        .set({
+          billedTo: changes.billedTo ?? target.billedTo,
+          companyId: changes.companyId === undefined ? target.companyId : changes.companyId,
+        })
+        .where(and(unbilled, gte(lunches.date, day)));
+    }
   });
 }

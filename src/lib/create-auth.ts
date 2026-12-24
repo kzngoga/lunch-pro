@@ -42,7 +42,11 @@ export function createAuth(db: Db) {
         },
       },
     },
-    rateLimit: { storage: "database" },
+    // An office shares one IP address, so the defaults are too strict
+    rateLimit: {
+      storage: "database",
+      customRules: { "/sign-in/email": { window: 60, max: 20 }, "/sign-up/email": { window: 60, max: 20 } },
+    },
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] } },
   });
 }

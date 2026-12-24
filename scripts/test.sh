@@ -14,4 +14,4 @@ pnpm exec next dev --port 3100 > .next-test.log 2>&1 &
 server=$!
 trap 'kill $server 2>/dev/null || true' EXIT
 for _ in $(seq 1 60); do curl -sf "$BASE_URL/api/health" >/dev/null && break; sleep 1; done
-pnpm exec tsx --test tests/*.test.ts
+pnpm exec tsx --test --test-concurrency=1 tests/*.test.ts
