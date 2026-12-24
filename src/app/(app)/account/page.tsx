@@ -12,7 +12,7 @@ export default async function AccountPage() {
   const viewer = await requireViewer();
   const status = await dayStatus();
   return (
-    <AppShell active="/account" secondsLeft={status.open ? status.secondsLeft : null}>
+    <AppShell active="/account" manager={viewer.role === "manager"} secondsLeft={status.open ? status.secondsLeft : null}>
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
         <h1 className="text-3xl font-extrabold">Account</h1>
         <ProfileForm name={viewer.name} email={viewer.email} phone={viewer.phone ?? ""} />

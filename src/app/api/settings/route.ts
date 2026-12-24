@@ -1,23 +1,16 @@
-import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { lunches, lunchPrices, settings } from "@/db/schema";
 import { ApiError, body, handle } from "@/lib/api";
 import { today } from "@/lib/dates";
+import { loadSettings, loadSettingsWithPrices } from "@/lib/lunches";
 import { requireManager } from "@/lib/session";
 import { isoDate, timeOfDay } from "@/lib/validation";
 
-async function current() {
-  const db = getDb();
-  const [row] = await db.select().from(settings).where(eq(settings.id, 1));
-  if (!row) throw new ApiError(500, "Settings are missing. Run the seed script.");
-  const prices = await db.select().from(lunchPrices).orderBy(desc(lunchPrices.effectiveFrom));
-  return { ...row, closingTime: row.closingTime.slice(0, 5), prices };
-}
-
 export const GET = handle(async (request) => {
   await requireManager(request);
-  return current();
+  return loadSettingsWithPrices();
 });
 
 const changes = z.object({
@@ -34,7 +27,7 @@ const changes = z.object({
 export const PATCH = handle(async (request) => {
   await requireManager(request);
   const { price, lunchDays, ...rest } = await body(request, changes);
-  const { timeZone } = await current();
+  const { timeZone } = await loadSettings();
   if (price && price.effectiveFrom < today(timeZone)) {
     throw new ApiError(400, "A new price cannot start in the past.");
   }
@@ -50,5 +43,5 @@ export const PATCH = handle(async (request) => {
         .where(and(isNull(lunches.invoiceId), gte(lunches.date, price.effectiveFrom)));
     }
   });
-  return current();
+  return loadSettingsWithPrices();
 });

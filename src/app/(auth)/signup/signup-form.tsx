@@ -1,6 +1,7 @@
 "use client";
 
-import { control, Field, Form } from "@/components/form";
+import { Field, Form } from "@/components/form";
+import { control } from "@/lib/styles";
 import { Label } from "@/components/ui/label";
 import { reloadTo, send } from "@/lib/client-api";
 

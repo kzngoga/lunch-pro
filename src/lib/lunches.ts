@@ -104,3 +104,18 @@ export function listLunches({ from, to, userId, companyId }: Filters) {
     .orderBy(asc(lunches.date), asc(user.name))
     .then((rows) => rows.map((row) => ({ ...row, addedByManager: row.addedByManager !== null })));
 }
+
+export function countByCompany(people: { companyName: string | null }[]) {
+  const counts = new Map<string, number>();
+  for (const { companyName } of people) {
+    const name = companyName ?? "No company";
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts].map(([name, count]) => ({ name, count }));
+}
+
+export async function loadSettingsWithPrices() {
+  const row = await loadSettings();
+  const prices = await getDb().select().from(lunchPrices).orderBy(desc(lunchPrices.effectiveFrom));
+  return { ...row, closingTime: row.closingTime.slice(0, 5), prices };
+}

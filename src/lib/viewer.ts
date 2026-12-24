@@ -15,6 +15,14 @@ export const getViewer = cache(async () => {
   return { ...found.user, companyName: found.companies?.name ?? null };
 });
 
+export type Viewer = NonNullable<Awaited<ReturnType<typeof getViewer>>>;
+
+export async function requireManagerViewer() {
+  const viewer = await requireViewer();
+  if (viewer.role !== "manager") redirect("/");
+  return viewer;
+}
+
 export async function requireViewer() {
   const viewer = await getViewer();
   if (!viewer) redirect("/login");

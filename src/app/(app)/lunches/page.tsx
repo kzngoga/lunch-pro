@@ -28,7 +28,7 @@ export default async function MyLunchesPage({ searchParams }: PageProps<"/lunche
   const step = (by: number) => addDays(by < 0 ? data.from : data.to, by).slice(0, 7);
 
   return (
-    <AppShell active="/lunches" secondsLeft={status.open ? status.secondsLeft : null}>
+    <AppShell active={viewer.role === "manager" ? "/my-lunch" : "/lunches"} manager={viewer.role === "manager"} secondsLeft={status.open ? status.secondsLeft : null}>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
         <h1 className="text-3xl font-extrabold">My lunches</h1>
         {owed > 0 && (

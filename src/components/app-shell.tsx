@@ -4,22 +4,38 @@ import { cn } from "@/lib/utils";
 import { Countdown } from "./countdown";
 import { Logo } from "./logo";
 
-const tabs = [
+const employeeTabs = [
   { href: "/", label: "Lunch" },
   { href: "/lunches", label: "My lunches" },
   { href: "/account", label: "Account" },
-] as const;
+];
 
-type Props = { active: (typeof tabs)[number]["href"]; secondsLeft?: number | null; children: ReactNode };
+const managerTabs = [
+  { href: "/", label: "Today" },
+  { href: "/history", label: "History" },
+  { href: "/people", label: "People" },
+  { href: "/companies", label: "Companies" },
+  { href: "/settings", label: "Settings" },
+  { href: "/my-lunch", label: "My lunch" },
+  { href: "/account", label: "Account" },
+];
 
-export function AppShell({ active, secondsLeft, children }: Props) {
-  const links = (idle: string, current: string) =>
+// Phones show fewer tabs and keep the rest under More
+const managerPhoneTabs = [...managerTabs.slice(0, 3), { href: "/more", label: "More" }];
+
+type Props = { active: string; manager?: boolean; secondsLeft?: number | null; children: ReactNode };
+
+export function AppShell({ active, manager, secondsLeft, children }: Props) {
+  const wide = manager ? managerTabs : employeeTabs;
+  const phone = manager ? managerPhoneTabs : employeeTabs;
+  const phoneActive = phone.some((tab) => tab.href === active) ? active : "/more";
+  const links = (tabs: typeof employeeTabs, selected: string, idle: string, current: string) =>
     tabs.map(({ href, label }) => (
       <Link
         key={href}
         href={href}
-        aria-current={href === active ? "page" : undefined}
-        className={cn("flex min-h-12 items-center justify-center rounded-lg px-3 text-[15px]", href === active ? current : idle)}
+        aria-current={href === selected ? "page" : undefined}
+        className={cn("flex min-h-12 items-center justify-center rounded-lg px-3 text-[15px]", href === selected ? current : idle)}
       >
         {label}
       </Link>
@@ -30,8 +46,8 @@ export function AppShell({ active, secondsLeft, children }: Props) {
       <header className="bg-foreground text-background">
         <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center gap-4 px-4">
           <Logo />
-          <nav aria-label="Main" className="ml-4 hidden gap-1 sm:flex">
-            {links("", "bg-primary font-bold text-primary-foreground")}
+          <nav aria-label="Main" className={cn("ml-4 hidden gap-1", manager ? "lg:flex" : "sm:flex")}>
+            {links(wide, active, "", "bg-primary font-bold text-primary-foreground")}
           </nav>
           {Boolean(secondsLeft) && (
             <span className="ml-auto rounded-lg bg-highlight px-3 py-2 text-sm font-semibold text-foreground tabular-nums">
@@ -41,8 +57,8 @@ export function AppShell({ active, secondsLeft, children }: Props) {
         </div>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
-      <nav aria-label="Main" className="sticky bottom-0 grid grid-cols-3 border-t bg-background px-2 py-1 sm:hidden">
-        {links("text-muted-foreground", "font-bold text-link")}
+      <nav aria-label="Main" className={cn("sticky bottom-0 grid border-t bg-background px-2 py-1", manager ? "grid-cols-4 lg:hidden" : "grid-cols-3 sm:hidden")}>
+        {links(phone, phoneActive, "text-muted-foreground", "font-bold text-link")}
       </nav>
     </div>
   );

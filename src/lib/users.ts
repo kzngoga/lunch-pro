@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, gte, ilike, isNull, or, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import { companies, lunches, session, settings, user } from "@/db/schema";
 import { ApiError } from "./api";
@@ -69,3 +69,21 @@ export async function updateUser(id: string, changes: Changes) {
     }
   });
 }
+
+type PeopleFilters = { status?: "pending" | "active" | "inactive"; companyId?: number | "none"; q?: string };
+
+export function listPeople({ status, companyId, q }: PeopleFilters = {}) {
+  const where: (SQL | undefined)[] = [];
+  if (status) where.push(eq(user.status, status));
+  if (companyId === "none") where.push(isNull(user.companyId));
+  else if (companyId) where.push(eq(user.companyId, companyId));
+  if (q) {
+    const term = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+    where.push(or(ilike(user.name, term), ilike(user.email, term)));
+  }
+  return getDb().select(publicUser).from(user)
+    .leftJoin(companies, eq(user.companyId, companies.id))
+    .where(and(...where)).orderBy(asc(user.name));
+}
+
+export type Person = Awaited<ReturnType<typeof listPeople>>[number];

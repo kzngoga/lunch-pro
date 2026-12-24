@@ -4,9 +4,8 @@ import { useState, type ComponentProps, type FormEvent, type ReactNode } from "r
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { control } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-
-export const control = "h-12 w-full rounded-xl border border-input bg-background px-3 text-base disabled:bg-muted";
 
 export function Field({ label, hint, id, className, ...props }: ComponentProps<"input"> & { label: string; hint?: string }) {
   return (
