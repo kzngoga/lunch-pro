@@ -73,6 +73,16 @@
   html {
     @apply font-sans;
   }
+  a[href],
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"]):not(:disabled),
+  ::-webkit-calendar-picker-indicator,
+  ::-webkit-search-cancel-button {
+    cursor: pointer;
+  }
   input[type="date"],
   input[type="time"] {
     appearance: none;
