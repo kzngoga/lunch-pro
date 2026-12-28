@@ -6,6 +6,7 @@ import { BigButton, Form } from "@/components/form";
 import { Modal } from "@/components/modal";
 import { SelectField } from "@/components/select-field";
 import { send } from "@/lib/client-api";
+import { showPhone } from "@/lib/phone";
 import type { Person } from "@/lib/users";
 
 type Props = { person: Person; companies: { id: number; name: string }[] };
@@ -18,8 +19,7 @@ export function ApproveButton({ person, companies }: Props) {
       {(close) => (
         <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            <dt className="text-muted-foreground">Email</dt><dd className="break-all">{person.email}</dd>
-            <dt className="text-muted-foreground">Phone</dt><dd>{person.phone ?? "Not given"}</dd>
+            <dt className="text-muted-foreground">Phone</dt><dd>{showPhone(person.phone)}</dd>
           </dl>
           <Form
             submit="Approve"

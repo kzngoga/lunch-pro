@@ -7,7 +7,6 @@ import { today } from "./dates";
 export const publicUser = {
   id: user.id,
   name: user.name,
-  email: user.email,
   phone: user.phone,
   companyId: user.companyId,
   companyName: companies.name,
@@ -32,7 +31,7 @@ export async function checkPayer(companyId: number | null, billedTo: "company" |
   }
 }
 
-type Changes = Partial<Pick<typeof user.$inferInsert, "companyId" | "billedTo" | "role" | "status">>;
+type Changes = Partial<Pick<typeof user.$inferInsert, "companyId" | "billedTo" | "role" | "status" | "phone" | "email">>;
 
 export async function updateUser(id: string, changes: Changes) {
   await getDb().transaction(async (tx) => {
@@ -79,7 +78,7 @@ export function listPeople({ status, companyId, q }: PeopleFilters = {}) {
   else if (companyId) where.push(eq(user.companyId, companyId));
   if (q) {
     const term = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
-    where.push(or(ilike(user.name, term), ilike(user.email, term)));
+    where.push(or(ilike(user.name, term), ilike(user.phone, term)));
   }
   return getDb().select(publicUser).from(user)
     .leftJoin(companies, eq(user.companyId, companies.id))

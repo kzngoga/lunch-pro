@@ -21,8 +21,11 @@ function errorResponse(error: unknown) {
   if (error instanceof APIError) {
     return Response.json({ error: error.body?.message ?? "Request failed." }, { status: error.statusCode });
   }
-  const code = (error as { cause?: { code?: string } }).cause?.code;
-  if (code === "23505") return Response.json({ error: "That already exists." }, { status: 409 });
+  const cause = (error as { cause?: { code?: string; constraint?: string } }).cause;
+  if (cause?.code === "23505") {
+    const message = cause.constraint?.startsWith("user_") ? "That phone number is already used." : "That already exists.";
+    return Response.json({ error: message }, { status: 409 });
+  }
   console.error(error);
   return Response.json({ error: "Something went wrong." }, { status: 500 });
 }

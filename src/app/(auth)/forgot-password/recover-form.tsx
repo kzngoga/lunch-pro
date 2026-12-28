@@ -30,7 +30,7 @@ export function RecoverForm() {
           return error;
         }}
       >
-        <Field id="email" label="Email" type="email" required autoComplete="email" />
+        <Field id="phone" label="Phone number" type="tel" required autoComplete="username" placeholder="0788 123 456" />
         <Field id="code" label="Recovery code" required autoComplete="off" />
         <Field id="newPassword" label="New password" type="password" required minLength={8} autoComplete="new-password" />
       </Form>

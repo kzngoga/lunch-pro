@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { createDb } from "../src/db";
 import { companies, lunchPrices, settings, user } from "../src/db/schema";
 import { createAuth } from "../src/lib/create-auth";
+import { cleanPhone, loginEmail } from "../src/lib/phone";
 
 config({ path: process.env.ENV_FILE ?? ".env.local", quiet: true });
 
@@ -14,7 +15,9 @@ function required(name: string) {
 }
 
 async function main() {
-  const email = required("MANAGER_EMAIL").toLowerCase();
+  const phone = cleanPhone(required("MANAGER_PHONE"));
+  if (!phone) throw new Error("MANAGER_PHONE is not a valid phone number.");
+  const email = loginEmail(phone);
   const pool = new Pool({ connectionString: required("DATABASE_URL") });
   const db = createDb(pool);
   try {
@@ -27,16 +30,16 @@ async function main() {
 
     if (process.argv.includes("--sample")) {
       await db.insert(companies).values([
-        { name: "Northline", invoiceEmail: "accounts@northline.example", payPeriod: "weekly" },
-        { name: "Baobab Studio", invoiceEmail: "office@baobab.example", payPeriod: "monthly" },
-        { name: "Kite Logistics", invoiceEmail: "billing@kite.example", payPeriod: "biweekly" },
+        { name: "Northline", payPeriod: "weekly" },
+        { name: "Baobab Studio", payPeriod: "monthly" },
+        { name: "Kite Logistics", payPeriod: "biweekly" },
       ]).onConflictDoNothing();
     }
 
     const [existing] = await db.select().from(user).where(eq(user.email, email));
     if (!existing) {
       await createAuth(db).api.signUpEmail({
-        body: { email, name: required("MANAGER_NAME"), password: required("MANAGER_PASSWORD") },
+        body: { email, phone, name: required("MANAGER_NAME"), password: required("MANAGER_PASSWORD") },
       });
     }
     await db.update(user).set({ role: "manager", status: "active", billedTo: "self" }).where(eq(user.email, email));

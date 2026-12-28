@@ -17,9 +17,10 @@ test("invoices", async (t) => {
   let soloId = "";
   let invoiceId = 0;
 
+  let people = 10;
   const signUp = async (who: ReturnType<typeof client>, name: string, company: number | null) => {
     await who("POST", "/api/auth/sign-up/email", {
-      name, email: `${name.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase()}@example.test`, password: "password-123", companyId: company,
+      name, phone: `07000000${people++}`, password: "password-123", companyId: company,
     });
     const id = (await who("GET", "/api/me")).body.id;
     const billedTo = company === null ? "self" : "company";
@@ -29,11 +30,11 @@ test("invoices", async (t) => {
 
   await t.test("setup", async () => {
     await manager("POST", "/api/auth/sign-in/email", {
-      email: process.env.MANAGER_EMAIL, password: process.env.MANAGER_PASSWORD,
+      phone: process.env.MANAGER_PHONE, password: process.env.MANAGER_PASSWORD,
     });
     await manager("PATCH", "/api/settings", { businessName: "Test Coffee", paymentDetails: "Pay at the counter." });
     const company = await manager("POST", "/api/companies", {
-      name: "Kite", invoiceEmail: "billing@kite.example", payPeriod: "weekly",
+      name: "Kite", payPeriod: "weekly",
     });
     companyId = company.body.id;
     workerId = await signUp(worker, "Hanna", companyId);

@@ -25,13 +25,12 @@ export default async function CompaniesPage() {
         </div>
         <ul className="flex flex-col divide-y rounded-2xl border">
           {companies.map((company) => (
-            <li key={company.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 md:grid-cols-[1.5fr_1.2fr_0.8fr_2fr_1.2fr_auto]">
+            <li key={company.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 md:grid-cols-[1.5fr_1.2fr_0.8fr_1.2fr_auto]">
               <span className="font-semibold">{company.name}</span>
               <span className="col-start-1 text-sm md:col-start-auto md:text-base">{periods[company.payPeriod]}<span className="md:hidden">, {peopleCount(company.people)}</span></span>
               <span className="hidden md:block">{peopleCount(company.people)}</span>
-              <span className="col-start-1 text-sm break-all text-muted-foreground md:col-start-auto">{company.invoiceEmail}</span>
               <span className={`col-start-1 text-sm md:col-start-auto md:text-base ${company.unpaid ? "font-bold" : "text-muted-foreground"}`}>{money(currency, company.unpaid)} unpaid</span>
-              <span className="col-start-2 row-span-3 row-start-1 md:col-start-auto md:row-span-1 md:row-start-auto">
+              <span className="col-start-2 row-span-2 row-start-1 md:col-start-auto md:row-span-1 md:row-start-auto">
                 <CompanyDialog company={company} />
               </span>
             </li>

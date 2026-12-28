@@ -15,6 +15,13 @@
       "when": 1798134348614,
       "tag": "0001_flat_prima",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798482433576,
+      "tag": "0002_phone_login",
+      "breakpoints": true
     }
   ]
 }

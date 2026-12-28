@@ -8,7 +8,6 @@ export async function listCompanies() {
     .select({
       id: companies.id,
       name: companies.name,
-      invoiceEmail: companies.invoiceEmail,
       payPeriod: companies.payPeriod,
       people: count(user.id),
     })

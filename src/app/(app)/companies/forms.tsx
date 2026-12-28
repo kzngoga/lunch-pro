@@ -7,7 +7,7 @@ import { Modal } from "@/components/modal";
 import { SelectField } from "@/components/select-field";
 import { send } from "@/lib/client-api";
 
-type Company = { id: number; name: string; invoiceEmail: string; payPeriod: string };
+type Company = { id: number; name: string; payPeriod: string };
 
 export function CompanyDialog({ company }: { company?: Company }) {
   const router = useRouter();
@@ -33,7 +33,6 @@ export function CompanyDialog({ company }: { company?: Company }) {
           }}
         >
           <Field id="name" label="Company name" defaultValue={company?.name} required />
-          <Field id="invoiceEmail" label="Send invoices to" type="email" defaultValue={company?.invoiceEmail} required />
           <SelectField id="payPeriod" label="Pays" defaultValue={company?.payPeriod ?? "monthly"} options={[["weekly", "Weekly"], ["biweekly", "Every 2 weeks"], ["monthly", "Monthly"], ["custom", "Custom dates"]]} />
           <p className="text-sm text-muted-foreground">Sets the dates suggested on each new invoice.</p>
         </Form>

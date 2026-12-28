@@ -4,7 +4,7 @@ set -euo pipefail
 export DATABASE_URL="postgresql://$(whoami)@localhost:5432/lunch_pro_test"
 export BETTER_AUTH_URL="http://localhost:3100" BASE_URL="http://localhost:3100"
 export BETTER_AUTH_SECRET="local-test-secret-not-used-anywhere-else"
-export MANAGER_NAME="Test Manager" MANAGER_EMAIL="manager@example.test" MANAGER_PASSWORD="manager-password-1"
+export MANAGER_NAME="Test Manager" MANAGER_PHONE="0700000001" MANAGER_PASSWORD="manager-password-1"
 export ENV_FILE=/dev/null
 dropdb --if-exists --force lunch_pro_test
 createdb lunch_pro_test

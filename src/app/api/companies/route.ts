@@ -15,7 +15,6 @@ export const GET = handle(async (request) => {
     .select({
       id: companies.id,
       name: companies.name,
-      invoiceEmail: companies.invoiceEmail,
       payPeriod: companies.payPeriod,
       people: count(user.id),
     })

@@ -4,7 +4,7 @@ A coffee shop cooks lunch for an office. Lunches are recorded daily and paid lat
 
 ## Features
 
-- People create an account (name, email, phone, password, company); a manager approves it.
+- People create an account (name, phone number, password, company); a manager approves it.
 - Roles: employee and manager. The first manager is created by the seed script.
 - The last manager cannot be removed. People who leave are made inactive, not deleted.
 - Employees sign up for today or days ahead, and cancel until closing time.
@@ -37,6 +37,6 @@ Design: https://claude.ai/artifact/8Rsr3BqWhb5nHiPySNrmBt
 3. Frontend: 3.1 access and employee, 3.2 manager daily work, 3.3 manager invoices
 4. Deployment and testing: 4.1 staging, 4.2 fixes, 4.3 production
 
-At the last check (4.3), collect: the manager's real name and email (and a second manager if possible), the companies and how often each pays, the real lunch price, and the coffee shop's name and payment details.
+At the last check (4.3), collect: the manager's real name and phone number (and a second manager if possible), the companies and how often each pays, the real lunch price, and the coffee shop's name and payment details.
 
 Hosting: one Cloudflare app at app.lunch-pro.workers.dev. It deploys from `staging` and is the app people use; nothing goes to `production` for now.

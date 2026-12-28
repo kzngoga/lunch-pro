@@ -18,15 +18,15 @@ test("lunches", async (t) => {
 
   await t.test("setup", async () => {
     await manager("POST", "/api/auth/sign-in/email", {
-      email: process.env.MANAGER_EMAIL, password: process.env.MANAGER_PASSWORD,
+      phone: process.env.MANAGER_PHONE, password: process.env.MANAGER_PASSWORD,
     });
     assert.equal((await manager("PATCH", "/api/settings", { lunchDays: [1, 2, 3, 4, 5, 6, 7] })).status, 200);
     const company = await manager("POST", "/api/companies", {
-      name: "Baobab", invoiceEmail: "office@baobab.example", payPeriod: "monthly",
+      name: "Baobab", payPeriod: "monthly",
     });
     companyId = company.body.id;
     await person("POST", "/api/auth/sign-up/email", {
-      name: "Amina", email: "amina@example.test", password: "password-123", companyId,
+      name: "Amina", phone: "0700000003", password: "password-123", companyId,
     });
     personId = (await person("GET", "/api/me")).body.id;
     assert.equal((await person("GET", "/api/today")).status, 403);

@@ -10,7 +10,7 @@ export function createAuth(db: Db) {
     emailAndPassword: { enabled: true, minPasswordLength: 8 },
     user: {
       additionalFields: {
-        phone: { type: "string", required: false },
+        phone: { type: "string", required: true },
         companyId: { type: "number", required: false },
         billedTo: { type: "string", required: false, input: false },
         role: { type: "string", required: false, input: false },

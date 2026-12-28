@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { companies, user } from "@/db/schema";
 import { body, handle } from "@/lib/api";
+import { loginEmail, phoneNumber } from "@/lib/phone";
 import { requireUser } from "@/lib/session";
 import { publicUser } from "@/lib/users";
 
@@ -19,11 +20,11 @@ export const GET = handle(async (request) => {
 
 const changes = z.object({
   name: z.string().trim().min(1, "Enter your name.").max(100),
-  phone: z.string().trim().max(30).nullable(),
+  phone: phoneNumber,
 });
 
 export const PATCH = handle(async (request) => {
   const me = await requireUser(request, { allowPending: true });
   const data = await body(request, changes);
-  await getDb().update(user).set(data).where(eq(user.id, me.id));
+  await getDb().update(user).set({ ...data, email: loginEmail(data.phone) }).where(eq(user.id, me.id));
 });

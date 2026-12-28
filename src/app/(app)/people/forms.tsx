@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { BigButton, ErrorText, Form } from "@/components/form";
+import { BigButton, ErrorText, Field, Form } from "@/components/form";
 import { Modal } from "@/components/modal";
 import { SelectField } from "@/components/select-field";
 import { send } from "@/lib/client-api";
+import { showPhone } from "@/lib/phone";
 import type { Person } from "@/lib/users";
 
 type Companies = { id: number; name: string }[];
@@ -72,6 +73,7 @@ export function EditPerson({ person, companies }: { person: Person; companies: C
                 billedTo: values.billedTo,
                 role: values.role,
                 status: values.status,
+                phone: values.phone,
               });
               if (!error) {
                 close();
@@ -80,6 +82,7 @@ export function EditPerson({ person, companies }: { person: Person; companies: C
               return error;
             }}
           >
+            <Field id="phone" label="Phone number" type="tel" defaultValue={showPhone(person.phone)} required hint="They use it to log in." />
             <SelectField id="companyId" label="Company" defaultValue={person.companyId ?? ""} options={[["", "No company"], ...companies.map((c) => [c.id, c.name] as [number, string])]} />
             <SelectField id="billedTo" label="Lunches paid by" defaultValue={person.billedTo} options={[["company", "Their company"], ["self", "Themselves"]]} />
             <SelectField id="role" label="Role" defaultValue={person.role} options={[["employee", "Employee"], ["manager", "Manager"]]} />

@@ -27,4 +27,4 @@ To migrate or seed another database, point `ENV_FILE` at its env file: `ENV_FILE
 
 ## Lost recovery code
 
-`pnpm recovery-code <manager email>` prints a new one.
+`pnpm recovery-code <manager phone number>` prints a new one.

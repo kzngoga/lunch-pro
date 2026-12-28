@@ -6,7 +6,7 @@ import { Field, Form } from "@/components/form";
 import { RecoveryCode } from "@/components/recovery-code";
 import { send } from "@/lib/client-api";
 
-export function ProfileForm({ name, email, phone }: { name: string; email: string; phone: string }) {
+export function ProfileForm({ name, phone }: { name: string; phone: string }) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   return (
@@ -14,7 +14,7 @@ export function ProfileForm({ name, email, phone }: { name: string; email: strin
       submit="Save changes"
       onSubmit={async (values) => {
         setSaved(false);
-        const { error } = await send("PATCH", "/api/me", { name: values.name, phone: values.phone || null });
+        const { error } = await send("PATCH", "/api/me", { name: values.name, phone: values.phone });
         if (!error) {
           setSaved(true);
           router.refresh();
@@ -23,8 +23,7 @@ export function ProfileForm({ name, email, phone }: { name: string; email: strin
       }}
     >
       <Field id="name" label="Name" defaultValue={name} required autoComplete="name" />
-      <Field id="email" label="Email" defaultValue={email} disabled />
-      <Field id="phone" label="Phone" type="tel" defaultValue={phone} autoComplete="tel" />
+      <Field id="phone" label="Phone number" type="tel" defaultValue={phone} required autoComplete="tel" placeholder="0788 123 456" hint="You use it to log in." />
       {saved && <p role="status" className="font-medium text-link">Saved.</p>}
     </Form>
   );

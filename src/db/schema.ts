@@ -14,7 +14,6 @@ const moment = (name: string) => timestamp(name, { withTimezone: true });
 export const companies = pgTable("companies", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
-  invoiceEmail: text("invoice_email").notNull(),
   payPeriod: payPeriodEnum("pay_period").notNull().default("monthly"),
   createdAt: createdAt(),
 });
@@ -25,7 +24,7 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
-  phone: text("phone"),
+  phone: text("phone").notNull().unique(),
   companyId: integer("company_id").references(() => companies.id, { onDelete: "restrict" }),
   billedTo: billedToEnum("billed_to").notNull().default("company"),
   role: roleEnum("role").notNull().default("employee"),

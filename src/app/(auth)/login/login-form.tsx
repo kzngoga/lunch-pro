@@ -13,7 +13,7 @@ export function LoginForm() {
         return error;
       }}
     >
-      <Field id="email" label="Email" type="email" required autoComplete="email" />
+      <Field id="phone" label="Phone number" type="tel" required autoComplete="username" placeholder="0788 123 456" />
       <Field id="password" label="Password" type="password" required autoComplete="current-password" />
     </Form>
   );
