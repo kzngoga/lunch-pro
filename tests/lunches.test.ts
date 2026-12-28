@@ -85,6 +85,20 @@ test("lunches", async (t) => {
     assert.deepEqual(rows.map((r: { price: number }) => r.price), [3000, 3000, 4000]);
   });
 
+  await t.test("a new company pays from today only", async () => {
+    const other = (await manager("POST", "/api/companies", { name: "Acacia", payPeriod: "monthly" })).body.id;
+    const move = (to: number | null) => person("PATCH", "/api/me", { name: "Amina", phone: "0700000003", companyId: to });
+    const payers = async () => (await manager("GET", `/api/lunches?from=${yesterday}&to=${tomorrow}`)).body.map((r: { companyId: number | null }) => r.companyId);
+    assert.equal((await move(9999)).status, 400);
+    assert.equal((await move(other)).status, 200);
+    assert.deepEqual(await payers(), [companyId, other, other]);
+    assert.equal((await move(null)).status, 200);
+    assert.equal((await person("GET", "/api/me")).body.billedTo, "self");
+    assert.equal((await move(companyId)).status, 200);
+    assert.equal((await person("GET", "/api/me")).body.billedTo, "company");
+    assert.deepEqual(await payers(), [companyId, companyId, companyId]);
+  });
+
   await t.test("own lunches and what is owed", async () => {
     assert.equal((await person("GET", `/api/me/lunches?month=${month}`)).body.unbilled.amount, 0);
     await manager("PATCH", `/api/users/${personId}`, { billedTo: "self" });

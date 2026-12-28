@@ -31,7 +31,7 @@ export async function checkPayer(companyId: number | null, billedTo: "company" |
   }
 }
 
-type Changes = Partial<Pick<typeof user.$inferInsert, "companyId" | "billedTo" | "role" | "status" | "phone" | "email">>;
+type Changes = Partial<Pick<typeof user.$inferInsert, "name" | "companyId" | "billedTo" | "role" | "status" | "phone" | "email">>;
 
 export async function updateUser(id: string, changes: Changes) {
   await getDb().transaction(async (tx) => {

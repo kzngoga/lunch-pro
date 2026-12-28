@@ -2,15 +2,14 @@ import { asc, count, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { companies, user } from "@/db/schema";
 import { body, handle } from "@/lib/api";
+import { companyNames } from "@/lib/company-list";
 import { companyInput } from "@/lib/companies";
 import { requireManager } from "@/lib/session";
 
 export const GET = handle(async (request) => {
   const manager = await requireManager(request).catch(() => null);
   // The sign-up form only needs names, before anyone is logged in
-  if (!manager) {
-    return getDb().select({ id: companies.id, name: companies.name }).from(companies).orderBy(asc(companies.name));
-  }
+  if (!manager) return companyNames();
   return getDb()
     .select({
       id: companies.id,

@@ -19,3 +19,6 @@ export async function listCompanies() {
   const owed = new Map(unpaid.map((row) => [row.companyId, Number(row.total)]));
   return rows.map((row) => ({ ...row, unpaid: owed.get(row.id) ?? 0 }));
 }
+
+export const companyNames = () =>
+  getDb().select({ id: companies.id, name: companies.name }).from(companies).orderBy(asc(companies.name));
