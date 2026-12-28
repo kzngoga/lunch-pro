@@ -2,6 +2,8 @@ export async function send<T = unknown>(method: string, url: string, data?: unkn
   try {
     const response = await fetch(url, {
       method,
+      // Finishes saving even if the page is closed
+      keepalive: method !== "GET",
       headers: data === undefined ? undefined : { "content-type": "application/json" },
       body: data === undefined ? undefined : JSON.stringify(data),
     });

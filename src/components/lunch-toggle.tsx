@@ -16,12 +16,8 @@ export function LunchToggle({ signedUp, onToggle, className, label, children }: 
 
   return (
     <button type="button" onClick={toggle} disabled={busy} aria-busy={busy} aria-pressed={signedUp} aria-label={label} className={`relative ${className}`}>
-      <span className={busy ? "invisible contents" : "contents"}>{children}</span>
-      {busy && (
-        <span className="absolute inset-0 flex items-center justify-center">
-          <Loader2Icon role="img" aria-label="Saving" className="size-6 animate-spin" />
-        </span>
-      )}
+      {children}
+      {busy && <Loader2Icon role="img" aria-label="Saving" className="absolute top-1.5 right-1.5 size-3.5 animate-spin" />}
     </button>
   );
 }

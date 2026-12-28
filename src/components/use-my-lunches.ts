@@ -5,18 +5,19 @@ import { send } from "@/lib/client-api";
 export function useMyLunches(dates: string[]) {
   const router = useRouter();
   const [booked, show] = useOptimistic(dates, (current, change: { date: string; on: boolean }) =>
-    change.on ? [...current, change.date] : current.filter((date) => date !== change.date));
+    [...current.filter((date) => date !== change.date), ...(change.on ? [change.date] : [])]);
 
-  async function toggle(date: string) {
+  // Shows the change at once and takes it back if saving fails
+  const toggle = (date: string) => new Promise<void>((saved) => {
     const on = !booked.includes(date);
-    const { error } = on ? await send("POST", "/api/lunches", { date }) : await send("DELETE", `/api/lunches?date=${date}`);
-    if (error) window.alert(error);
-    // Shows the saved lunch now while the page updates behind it
-    startTransition(() => {
-      if (!error) show({ date, on });
-      router.refresh();
+    startTransition(async () => {
+      show({ date, on });
+      const { error } = on ? await send("POST", "/api/lunches", { date }) : await send("DELETE", `/api/lunches?date=${date}`);
+      saved();
+      startTransition(() => router.refresh());
+      if (error) window.alert(error);
     });
-  }
+  });
 
   return { booked: new Set(booked), toggle };
 }

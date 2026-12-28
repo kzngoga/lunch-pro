@@ -39,22 +39,20 @@ type Candidate = { id: string; name: string; companyName: string | null; added: 
 export function AddPerson({ date, title, people }: { date: string; title: string; people: Candidate[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [adding, setAdding] = useState<string | null>(null);
+  const [adding, setAdding] = useState<string[]>([]);
   const [added, showAdded] = useOptimistic<string[], string>([], (ids, id) => [...ids, id]);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const found = people.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   async function add(userId: string) {
-    setAdding(userId);
-    setBusy(true);
+    setAdding((ids) => [...ids, userId]);
     const result = await send("POST", "/api/lunches", { date, userId });
     setError(result.error);
     startTransition(() => {
       if (!result.error) showAdded(userId);
       router.refresh();
     });
-    setBusy(false);
+    setAdding((ids) => ids.filter((id) => id !== userId));
   }
 
   return (
@@ -68,8 +66,8 @@ export function AddPerson({ date, title, people }: { date: string; title: string
               <li key={person.id} className="flex min-h-14 shrink-0 items-center justify-between gap-3 py-2">
                 <span><span className="block font-semibold">{person.name}</span><span className="text-sm text-muted-foreground">{person.companyName ?? "No company"}</span></span>
                 {person.added || added.includes(person.id) ? <span className="text-sm text-muted-foreground">Already in</span> : (
-                  <button type="button" onClick={() => add(person.id)} disabled={busy} className="min-h-11 cursor-pointer rounded-xl border px-4 font-semibold disabled:opacity-60">
-                    {busy && adding === person.id ? "Adding…" : "Add"}
+                  <button type="button" onClick={() => add(person.id)} disabled={adding.includes(person.id)} className="min-h-11 cursor-pointer rounded-xl border px-4 font-semibold disabled:opacity-60">
+                    {adding.includes(person.id) ? "Adding…" : "Add"}
                   </button>
                 )}
               </li>

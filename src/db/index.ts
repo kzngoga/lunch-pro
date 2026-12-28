@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { after } from "next/server";
 import { Client, type Pool } from "pg";
 import { cache } from "react";
+import { joinWrites } from "./join-writes";
 import * as schema from "./schema";
 
 export function createDb(client: Pool | Client) {
@@ -18,6 +19,7 @@ function openClient() {
   client.on("error", (error) => {
     if (error.message !== "This socket has been closed.") console.error(error);
   });
+  client.once("connect", () => joinWrites(client));
   // A failed connection also fails the queries waiting on it
   client.connect().catch(() => {});
   return client;
