@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Countdown } from "./countdown";
 
@@ -46,26 +46,35 @@ export function Tabs({ manager, place }: { manager: boolean; place: "top" | "bot
   const section = manager && pathname === "/lunches" ? "/my-lunch" : `/${pathname.split("/")[1]}`;
   const active = tabs.some(({ href }) => href === section) ? section : "/more";
   return tabs.map(({ href, label }) => (
-    <Link key={href} href={href} aria-current={href === active ? "page" : undefined} className={cn("flex rounded-lg", !top && "text-muted-foreground")}>
+    <Link key={href} href={href} prefetch aria-current={href === active ? "page" : undefined} className={cn("flex rounded-lg", !top && "text-muted-foreground")}>
       <TabLabel label={label} on={href === active} className={top ? "bg-primary font-bold text-primary-foreground" : "font-bold text-link"} />
     </Link>
   ));
 }
 
-export function ClosingPill({ secondsLeft, manager }: { secondsLeft: number | null; manager: boolean }) {
+// Menu pages open from memory, then this updates them if they are old
+export function KeepFresh() {
   const pathname = usePathname();
   const router = useRouter();
+  const loadedAt = useRef(0);
 
   useEffect(() => {
-    // Phones keep tabs open for days, so refresh after a long break
-    let hiddenAt = 0;
-    const onChange = () => {
-      if (document.hidden) hiddenAt = Date.now();
-      else if (hiddenAt && Date.now() - hiddenAt > 300_000) router.refresh();
+    const refreshIfOld = () => {
+      if (document.hidden || Date.now() - loadedAt.current < 15_000) return;
+      loadedAt.current = Date.now();
+      router.refresh();
     };
-    document.addEventListener("visibilitychange", onChange);
-    return () => document.removeEventListener("visibilitychange", onChange);
-  }, [router]);
+    if (loadedAt.current) refreshIfOld();
+    else loadedAt.current = Date.now();
+    document.addEventListener("visibilitychange", refreshIfOld);
+    return () => document.removeEventListener("visibilitychange", refreshIfOld);
+  }, [pathname, router]);
+
+  return null;
+}
+
+export function ClosingPill({ secondsLeft, manager }: { secondsLeft: number | null; manager: boolean }) {
+  const pathname = usePathname();
 
   // The employee home already shows a large countdown
   if (!secondsLeft || (!manager && pathname === "/")) return null;

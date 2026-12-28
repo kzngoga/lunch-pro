@@ -56,9 +56,10 @@ async function checkPeriodIsOver(to: string) {
 }
 
 export async function previewInvoice(request: Request) {
-  await checkPeriodIsOver(request.to);
-  const lines = await getDb().select(columns).from(lunches)
-    .innerJoin(user, eq(lunches.userId, user.id)).where(billable(request));
+  const [, lines] = await Promise.all([
+    checkPeriodIsOver(request.to),
+    getDb().select(columns).from(lunches).innerJoin(user, eq(lunches.userId, user.id)).where(billable(request)),
+  ]);
   return summarize(lines);
 }
 
@@ -107,11 +108,13 @@ export const listInvoices = (status?: "paid" | "unpaid") =>
     .orderBy(desc(invoices.id));
 
 export async function getInvoice(id: number) {
-  const [invoice] = await summaries().where(eq(invoices.id, id)).groupBy(invoices.id, companies.name, user.name);
+  const [[invoice], lines, { currency, businessName, paymentDetails, timeZone }] = await Promise.all([
+    summaries().where(eq(invoices.id, id)).groupBy(invoices.id, companies.name, user.name),
+    getDb().select(columns).from(lunches)
+      .innerJoin(user, eq(lunches.userId, user.id)).where(eq(lunches.invoiceId, id)).orderBy(asc(lunches.date)),
+    loadSettings(),
+  ]);
   if (!invoice) throw new ApiError(404, "Invoice not found.");
-  const lines = await getDb().select(columns).from(lunches)
-    .innerJoin(user, eq(lunches.userId, user.id)).where(eq(lunches.invoiceId, id)).orderBy(asc(lunches.date));
-  const { currency, businessName, paymentDetails, timeZone } = await loadSettings();
   const number = `LP-${String(id).padStart(4, "0")}`;
   const issuedOn = dateIn(timeZone, invoice.createdAt);
   return { ...invoice, issuedOn, number, currency, businessName, paymentDetails, rows: summarize(lines).rows };
@@ -121,13 +124,14 @@ export type Invoice = Awaited<ReturnType<typeof getInvoice>>;
 
 export async function listUnbilled() {
   const select = { lunches: count(), amount: sum(lunches.price), from: min(lunches.date), to: max(lunches.date) };
-  const byCompany = await getDb().select({ companyId: companies.id, name: companies.name, ...select }).from(lunches)
+  const companyRows = getDb().select({ companyId: companies.id, name: companies.name, ...select }).from(lunches)
     .innerJoin(companies, eq(lunches.companyId, companies.id))
     .where(and(eq(lunches.billedTo, "company"), isNull(lunches.invoiceId)))
     .groupBy(companies.id).orderBy(asc(companies.name));
-  const byPerson = await getDb().select({ userId: user.id, name: user.name, ...select }).from(lunches)
+  const personRows = getDb().select({ userId: user.id, name: user.name, ...select }).from(lunches)
     .innerJoin(user, eq(lunches.userId, user.id))
     .where(and(eq(lunches.billedTo, "self"), isNull(lunches.invoiceId)))
     .groupBy(user.id).orderBy(asc(user.name));
+  const [byCompany, byPerson] = await Promise.all([companyRows, personRows]);
   return [...byCompany, ...byPerson].map((row) => ({ ...row, amount: Number(row.amount) }));
 }

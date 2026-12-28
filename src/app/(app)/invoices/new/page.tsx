@@ -17,14 +17,11 @@ import { CreateInvoice, PayerSelect } from "./forms";
 export const metadata: Metadata = { title: "New invoice · Lunch Pro" };
 
 export default async function NewInvoicePage({ searchParams }: PageProps<"/invoices/new">) {
-  await requireManagerViewer();
   const query = await searchParams;
   const text = (key: string) => (typeof query[key] === "string" ? query[key] : "");
-  const companies = await listCompanies();
-  const unbilled = await listUnbilled();
-  const people = await listPeople();
-  const { currency } = await loadSettings();
-  const status = await dayStatus();
+  const [, companies, unbilled, people, { currency }, status] = await Promise.all([
+    requireManagerViewer(), listCompanies(), listUnbilled(), listPeople(), loadSettings(), dayStatus(),
+  ]);
 
   const waiting = new Map(unbilled.map((row) => ["companyId" in row ? `c-${row.companyId}` : `u-${row.userId}`, row]));
   const selfPayers = people.filter((p) => (p.billedTo === "self" && p.status !== "pending") || waiting.has(`u-${p.id}`));

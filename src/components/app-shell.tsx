@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
-import { ClosingPill, Tabs } from "./tabs";
+import { ClosingPill, KeepFresh, Tabs } from "./tabs";
 
 export function AppShell({ manager, secondsLeft, children }: { manager: boolean; secondsLeft: number | null; children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
+      <KeepFresh />
       <header className="bg-foreground text-background">
         <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center gap-4 px-4">
           <Logo />

@@ -19,6 +19,11 @@ export function addDays(date: string, days: number) {
   return new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+export function monthRange(month: string) {
+  const from = `${month}-01`;
+  return { from, to: addDays(`${addDays(from, 31).slice(0, 7)}-01`, -1) };
+}
+
 // Monday is 1 and Sunday is 7
 export const weekday = (date: string) => new Date(date).getUTCDay() || 7;
 

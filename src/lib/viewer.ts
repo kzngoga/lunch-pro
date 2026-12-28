@@ -1,19 +1,9 @@
-import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getDb } from "@/db";
-import { companies, user } from "@/db/schema";
-import { getAuth } from "./auth";
+import { currentUser } from "./current-user";
 
-export const getViewer = cache(async () => {
-  const session = await getAuth().api.getSession({ headers: await headers() });
-  if (!session) return null;
-  const [found] = await getDb().select().from(user)
-    .leftJoin(companies, eq(user.companyId, companies.id)).where(eq(user.id, session.user.id));
-  if (!found || found.user.status === "inactive") return null;
-  return { ...found.user, companyName: found.companies?.name ?? null };
-});
+export const getViewer = cache(async () => currentUser(await headers()));
 
 export type Viewer = NonNullable<Awaited<ReturnType<typeof getViewer>>>;
 

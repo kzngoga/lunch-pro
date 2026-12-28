@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lte, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { getDb } from "@/db";
 import { closingOverrides, companies, lunches, lunchPrices, settings, user } from "@/db/schema";
@@ -7,19 +7,24 @@ import { addDays, now, toSeconds, weekday } from "./dates";
 
 export const DAYS_AHEAD = 31;
 
+const noSettings = () => new ApiError(500, "Settings are missing. Run the seed script.");
+
 export const loadSettings = cache(async () => {
   const [row] = await getDb().select().from(settings).where(eq(settings.id, 1));
-  if (!row) throw new ApiError(500, "Settings are missing. Run the seed script.");
+  if (!row) throw noSettings();
   return row;
 });
 
 export const dayStatus = cache(async (date?: string) => {
-  const config = await loadSettings();
+  const wanted = date ? sql`${date}::date` : sql`(now() at time zone ${settings.timeZone})::date`;
+  const [row] = await getDb().select({ config: settings, override: closingOverrides.closingTime }).from(settings)
+    .leftJoin(closingOverrides, eq(closingOverrides.date, wanted)).where(eq(settings.id, 1));
+  if (!row) throw noSettings();
+  const { config, override } = row;
   const current = now(config.timeZone);
   const day = date ?? current.date;
-  const [override] = await getDb().select().from(closingOverrides).where(eq(closingOverrides.date, day));
   const usualClosingTime = config.closingTime.slice(0, 5);
-  const closingTime = override?.closingTime.slice(0, 5) ?? usualClosingTime;
+  const closingTime = override?.slice(0, 5) ?? usualClosingTime;
   const isLunchDay = config.lunchDays.includes(weekday(day));
   const left = day === current.date ? toSeconds(closingTime) - current.seconds : null;
   const inRange = day >= current.date && day <= addDays(current.date, DAYS_AHEAD);
@@ -56,13 +61,16 @@ async function checkAllowed(actor: Actor, userId: string, date: string) {
 }
 
 export async function addLunch(actor: Actor, userId: string, date: string) {
-  await checkAllowed(actor, userId, date);
-  const [person] = await getDb().select().from(user).where(eq(user.id, userId));
+  const [, [person], price] = await Promise.all([
+    checkAllowed(actor, userId, date),
+    getDb().select().from(user).where(eq(user.id, userId)),
+    priceFor(date),
+  ]);
   if (!person || person.status === "pending") throw new ApiError(404, "Person not found.");
   await getDb().insert(lunches).values({
     userId,
     date,
-    price: await priceFor(date),
+    price,
     billedTo: person.billedTo,
     companyId: person.companyId,
     addedBy: actor.id === userId ? null : actor.id,
@@ -70,9 +78,11 @@ export async function addLunch(actor: Actor, userId: string, date: string) {
 }
 
 export async function removeLunch(actor: Actor, userId: string, date: string) {
-  await checkAllowed(actor, userId, date);
   const match = and(eq(lunches.userId, userId), eq(lunches.date, date));
-  const [found] = await getDb().select().from(lunches).where(match);
+  const [, [found]] = await Promise.all([
+    checkAllowed(actor, userId, date),
+    getDb().select().from(lunches).where(match),
+  ]);
   if (!found) return;
   if (found.invoiceId !== null) throw new ApiError(409, "This lunch is already on an invoice.");
   await getDb().delete(lunches).where(and(match, isNull(lunches.invoiceId)));
@@ -116,7 +126,9 @@ export function countByCompany(people: { companyName: string | null }[]) {
 }
 
 export async function loadSettingsWithPrices() {
-  const row = await loadSettings();
-  const prices = await getDb().select().from(lunchPrices).orderBy(desc(lunchPrices.effectiveFrom));
+  const [row, prices] = await Promise.all([
+    loadSettings(),
+    getDb().select().from(lunchPrices).orderBy(desc(lunchPrices.effectiveFrom)),
+  ]);
   return { ...row, closingTime: row.closingTime.slice(0, 5), prices };
 }

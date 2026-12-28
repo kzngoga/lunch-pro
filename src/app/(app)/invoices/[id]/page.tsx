@@ -11,13 +11,15 @@ import { InvoiceActions } from "./actions";
 export const metadata: Metadata = { title: "Invoice · Lunch Pro" };
 
 export default async function InvoicePage({ params }: PageProps<"/invoices/[id]">) {
-  await requireManagerViewer();
   const { id } = await params;
-  if (!/^[1-9]\d{0,8}$/.test(id)) notFound();
-  const invoice = await getInvoice(Number(id)).catch((error) => {
-    if (error instanceof ApiError && error.status === 404) notFound();
+  const wanted = /^[1-9]\d{0,8}$/.test(id) ? getInvoice(Number(id)) : Promise.resolve(null);
+  const found = wanted.catch((error) => {
+    if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   });
+  // The login check comes first so strangers never learn which invoices exist
+  const [, invoice] = await Promise.all([requireManagerViewer(), found]);
+  if (!invoice) notFound();
   const { number, currency, businessName, paymentDetails, payer, periodStart, periodEnd, issuedOn, rows, total } = invoice;
 
   return (

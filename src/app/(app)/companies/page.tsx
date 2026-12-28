@@ -12,9 +12,7 @@ const periods = { weekly: "Weekly", biweekly: "Every 2 weeks", monthly: "Monthly
 const peopleCount = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
 
 export default async function CompaniesPage() {
-  await requireManagerViewer();
-  const companies = await listCompanies();
-  const { currency } = await loadSettings();
+  const [, companies, { currency }] = await Promise.all([requireManagerViewer(), listCompanies(), loadSettings()]);
   return (
     <>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">

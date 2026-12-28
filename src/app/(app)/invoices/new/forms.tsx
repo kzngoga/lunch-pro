@@ -27,7 +27,11 @@ export function CreateInvoice({ request }: { request: Request }) {
         onClick={async () => {
           setBusy(true);
           const { data, error } = await send<{ id: number }>("POST", "/api/invoices", request);
-          if (data) return router.push(`/invoices/${data.id}`);
+          if (data) {
+            router.push(`/invoices/${data.id}`);
+            // Menu pages loaded earlier are now out of date
+            return router.refresh();
+          }
           setError(error);
           setBusy(false);
         }}

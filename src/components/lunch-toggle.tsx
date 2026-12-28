@@ -1,26 +1,17 @@
 "use client";
 
 import { Loader2Icon } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
-import { send } from "@/lib/client-api";
+import { useState, type ReactNode } from "react";
 
-type Props = { date: string; signedUp: boolean; className: string; label?: string; children: ReactNode };
+type Props = { signedUp: boolean; onToggle: () => Promise<void>; className: string; label?: string; children: ReactNode };
 
-export function LunchToggle({ date, signedUp, className, label, children }: Props) {
-  const router = useRouter();
-  const [saving, setSaving] = useState(false);
-  const [refreshing, startRefresh] = useTransition();
-  const busy = saving || refreshing;
+export function LunchToggle({ signedUp, onToggle, className, label, children }: Props) {
+  const [busy, setBusy] = useState(false);
 
   async function toggle() {
-    setSaving(true);
-    const { error } = signedUp
-      ? await send("DELETE", `/api/lunches?date=${date}`)
-      : await send("POST", "/api/lunches", { date });
-    if (error) window.alert(error);
-    startRefresh(() => router.refresh());
-    setSaving(false);
+    setBusy(true);
+    await onToggle();
+    setBusy(false);
   }
 
   return (

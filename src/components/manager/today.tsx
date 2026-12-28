@@ -17,10 +17,9 @@ export async function ManagerToday({ date }: { date?: string }) {
   const day = asked.success && asked.data <= addDays(today, DAYS_AHEAD) ? asked.data : today;
   const isToday = day === today;
   const status = isToday ? todayStatus : await dayStatus(day);
-  const { timeZone } = await loadSettings();
-  const lunches = await listLunches({ from: day, to: day });
-  const everyone = await listPeople();
-  const companies = await listCompanies();
+  const [{ timeZone }, lunches, everyone, companies] = await Promise.all([
+    loadSettings(), listLunches({ from: day, to: day }), listPeople(), listCompanies(),
+  ]);
   const pending = everyone.filter((p) => p.status === "pending");
   const booked = new Set(lunches.map((l) => l.userId));
   const candidates = everyone.filter((p) => p.status === "active")
@@ -49,14 +48,14 @@ export async function ManagerToday({ date }: { date?: string }) {
 
   return (
     <>
-      <div className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-6 md:grid-cols-[1fr_300px] md:grid-rows-[auto_1fr] md:items-start">
-          <div className="md:col-start-1">
+      <div className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-6 lg:grid-cols-[1fr_300px] lg:grid-rows-[auto_1fr] lg:items-start">
+          <div className="lg:col-start-1">
             <h1 className="text-3xl font-extrabold">{isToday ? "Today’s lunches" : longDate(day)}</h1>
             <p className="text-muted-foreground">
               {isToday ? `${longDate(day)}. ${status.isLunchDay ? `Sign-up ${status.open ? "closes" : "closed"} at ${status.closingTime}.` : "Not a lunch day."}` : <Link href="/" className="font-semibold text-link underline"><LinkPending>Back to today</LinkPending></Link>}
             </p>
           </div>
-        <div className="order-last flex flex-col gap-4 md:order-none md:col-start-1">
+        <div className="order-last flex flex-col gap-4 lg:order-none lg:col-start-1">
           <div className="flex flex-wrap gap-2">
             <AddPerson date={day} title={isToday ? "Add to today’s lunch" : `Add to ${longDate(day)}`} people={candidates} />
             {isToday && status.isLunchDay && <ChangeClosing current={status.closingTime} usual={status.usualClosingTime} />}
@@ -76,7 +75,7 @@ export async function ManagerToday({ date }: { date?: string }) {
             {!lunches.length && <li className="px-4 py-6 text-center text-muted-foreground">No one has signed up yet.</li>}
           </ul>
         </div>
-        <aside className="flex flex-col gap-4 md:col-start-2 md:row-span-2 md:row-start-1">
+        <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <section className="rounded-2xl bg-foreground p-5 text-background">
             <h2 className="font-semibold">{isToday ? "Lunches to cook today" : "Lunches that day"}</h2>
             <p className="text-6xl font-extrabold text-highlight tabular-nums">{lunches.length}</p>

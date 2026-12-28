@@ -1,37 +1,47 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+import { after } from "next/server";
+import { Client, type Pool } from "pg";
 import { cache } from "react";
 import * as schema from "./schema";
 
-export function createDb(pool: Pool) {
-  return drizzle({ client: pool, schema });
+export function createDb(client: Pool | Client) {
+  return drizzle({ client, schema });
 }
 
 export type Db = ReturnType<typeof createDb>;
 
-function requestPool() {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+function openClient() {
+  // With pipeline, queries started together share one trip to the database
+  const client = new Client({ connectionString: process.env.DATABASE_URL, pipeline: true });
   // On Workers, closing a used connection reports a harmless error
-  pool.on("error", (error) => {
+  client.on("error", (error) => {
     if (error.message !== "This socket has been closed.") console.error(error);
   });
-  return pool;
+  // A failed connection also fails the queries waiting on it
+  client.connect().catch(() => {});
+  return client;
 }
+
+const close = (client: Client) => client.end().catch(() => {});
 
 const apiDb = new AsyncLocalStorage<Db>();
 
 // Cloudflare Workers cannot share connections between requests
-const pageDb = cache(() => createDb(requestPool()));
+const pageDb = cache(() => {
+  const client = openClient();
+  after(() => close(client));
+  return createDb(client);
+});
 
 export const getDb = () => apiDb.getStore() ?? pageDb();
 
 // React's cache only covers pages, so API routes share one connection here
 export async function withRequestDb<T>(run: () => Promise<T>) {
-  const pool = requestPool();
+  const client = openClient();
   try {
-    return await apiDb.run(createDb(pool), run);
+    return await apiDb.run(createDb(client), run);
   } finally {
-    void pool.end().catch(() => {});
+    void close(client);
   }
 }

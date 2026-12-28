@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import { BigButton, ErrorText, Field } from "@/components/form";
 import { Modal } from "@/components/modal";
 import { send } from "@/lib/client-api";
@@ -10,11 +10,11 @@ import { toSeconds } from "@/lib/dates";
 export function RemoveLunch({ date, userId, name }: { date: string; userId: string; name: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [refreshing, startRefresh] = useTransition();
+  const [removed, showRemoved] = useOptimistic(false);
   return (
     <button
       type="button"
-      disabled={busy || refreshing}
+      disabled={busy || removed}
       aria-label={`Remove ${name}`}
       className="min-h-11 cursor-pointer rounded-lg px-3 font-semibold text-link disabled:opacity-60"
       onClick={async () => {
@@ -22,11 +22,14 @@ export function RemoveLunch({ date, userId, name }: { date: string; userId: stri
         setBusy(true);
         const { error } = await send("DELETE", `/api/lunches?date=${date}&userId=${userId}`);
         if (error) window.alert(error);
-        startRefresh(() => router.refresh());
+        startTransition(() => {
+          if (!error) showRemoved(true);
+          router.refresh();
+        });
         setBusy(false);
       }}
     >
-      Remove
+      {removed ? "Removed" : busy ? "Removing…" : "Remove"}
     </button>
   );
 }
@@ -37,7 +40,7 @@ export function AddPerson({ date, title, people }: { date: string; title: string
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState<string | null>(null);
-  const [refreshing, startRefresh] = useTransition();
+  const [added, showAdded] = useOptimistic<string[], string>([], (ids, id) => [...ids, id]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const found = people.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -47,7 +50,10 @@ export function AddPerson({ date, title, people }: { date: string; title: string
     setBusy(true);
     const result = await send("POST", "/api/lunches", { date, userId });
     setError(result.error);
-    startRefresh(() => router.refresh());
+    startTransition(() => {
+      if (!result.error) showAdded(userId);
+      router.refresh();
+    });
     setBusy(false);
   }
 
@@ -61,9 +67,9 @@ export function AddPerson({ date, title, people }: { date: string; title: string
             {found.map((person) => (
               <li key={person.id} className="flex min-h-14 shrink-0 items-center justify-between gap-3 py-2">
                 <span><span className="block font-semibold">{person.name}</span><span className="text-sm text-muted-foreground">{person.companyName ?? "No company"}</span></span>
-                {person.added ? <span className="text-sm text-muted-foreground">Already in</span> : (
-                  <button type="button" onClick={() => add(person.id)} disabled={busy || refreshing} className="min-h-11 cursor-pointer rounded-xl border px-4 font-semibold disabled:opacity-60">
-                    {(busy || refreshing) && adding === person.id ? "Adding…" : "Add"}
+                {person.added || added.includes(person.id) ? <span className="text-sm text-muted-foreground">Already in</span> : (
+                  <button type="button" onClick={() => add(person.id)} disabled={busy} className="min-h-11 cursor-pointer rounded-xl border px-4 font-semibold disabled:opacity-60">
+                    {busy && adding === person.id ? "Adding…" : "Add"}
                   </button>
                 )}
               </li>

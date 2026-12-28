@@ -22,7 +22,7 @@ export default async function MorePage() {
         <ul className="flex flex-col divide-y rounded-2xl border">
           {links.map(({ href, title, detail }) => (
             <li key={href}>
-              <Link href={href} className="block px-4 py-3">
+              <Link href={href} prefetch className="block px-4 py-3">
                 <span className="block font-semibold">{title}</span>
                 <span className="text-sm text-muted-foreground">{detail}</span>
               </Link>

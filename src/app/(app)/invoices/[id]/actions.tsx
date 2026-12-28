@@ -31,7 +31,10 @@ export function InvoiceActions({ id, status, pdf }: Props) {
     if (!window.confirm("Cancel this invoice? Its lunches can then be invoiced again.")) return;
     run(async () => {
       const { error } = await send("DELETE", `/api/invoices/${id}`);
-      if (!error) router.push("/invoices");
+      if (!error) {
+        router.push("/invoices");
+        router.refresh();
+      }
       return error;
     });
   };

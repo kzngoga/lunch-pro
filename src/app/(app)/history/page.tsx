@@ -17,10 +17,9 @@ export const metadata: Metadata = { title: "History · Lunch Pro" };
 const dayLabel = (date: string) => `${shortWeekday(date)} ${Number(date.slice(8))}`;
 
 export default async function HistoryPage({ searchParams }: PageProps<"/history">) {
-  await requireManagerViewer();
   const query = await searchParams;
   const text = (key: string) => (typeof query[key] === "string" ? query[key] : "");
-  const status = await dayStatus();
+  const [, status, companies, people] = await Promise.all([requireManagerViewer(), dayStatus(), listCompanies(), listPeople()]);
   const date = (key: string, fallback: string) => {
     const parsed = isoDate.safeParse(text(key));
     return parsed.success ? parsed.data : fallback;
@@ -35,8 +34,6 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
     userId: person || undefined,
     companyId: company === "none" ? "none" : Number(company) || undefined,
   });
-  const companies = await listCompanies();
-  const people = await listPeople();
 
   const days = [...new Set(rows.map((r) => r.date))];
   const groups = [...Map.groupBy(rows, (r) => `${r.userId}:${r.companyId}`)]

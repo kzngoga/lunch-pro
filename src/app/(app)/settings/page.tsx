@@ -7,9 +7,7 @@ import { SettingsForm } from "./form";
 export const metadata: Metadata = { title: "Settings · Lunch Pro" };
 
 export default async function SettingsPage() {
-  await requireManagerViewer();
-  const day = await dayStatus();
-  const settings = await loadSettingsWithPrices();
+  const [, day, settings] = await Promise.all([requireManagerViewer(), dayStatus(), loadSettingsWithPrices()]);
   const current = settings.prices.find((p) => p.effectiveFrom <= day.today) ?? settings.prices.at(-1);
   const coming = settings.prices.filter((p) => p.effectiveFrom > day.today).reverse();
   return (

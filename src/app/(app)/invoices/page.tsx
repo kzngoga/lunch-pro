@@ -9,10 +9,7 @@ import { requireManagerViewer } from "@/lib/viewer";
 export const metadata: Metadata = { title: "Invoices · Lunch Pro" };
 
 export default async function InvoicesPage() {
-  await requireManagerViewer();
-  const invoices = await listInvoices();
-  const unbilled = await listUnbilled();
-  const { currency } = await loadSettings();
+  const [, invoices, unbilled, { currency }] = await Promise.all([requireManagerViewer(), listInvoices(), listUnbilled(), loadSettings()]);
   const unpaid = invoices.filter((i) => i.status === "unpaid");
 
   return (

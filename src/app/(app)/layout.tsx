@@ -3,8 +3,7 @@ import { dayStatus } from "@/lib/lunches";
 import { requireViewer } from "@/lib/viewer";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const viewer = await requireViewer();
-  const status = await dayStatus();
+  const [viewer, status] = await Promise.all([requireViewer(), dayStatus()]);
   return (
     <AppShell manager={viewer.role === "manager"} secondsLeft={status.open ? status.secondsLeft : null}>
       {children}
