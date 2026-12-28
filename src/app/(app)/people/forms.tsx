@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { BigButton, ErrorText, Form } from "@/components/form";
 import { Modal } from "@/components/modal";
 import { SelectField } from "@/components/select-field";
@@ -59,8 +59,9 @@ function ResetPassword({ person }: { person: Person }) {
 
 export function EditPerson({ person, companies }: { person: Person; companies: Companies }) {
   const router = useRouter();
+  const [updating, startUpdate] = useTransition();
   return (
-    <Modal trigger="Edit" label={`Edit ${person.name}`} title={`Edit ${person.name}`} className="min-h-11 rounded-lg px-3 font-semibold text-link">
+    <Modal trigger="Edit" busy={updating} label={`Edit ${person.name}`} title={`Edit ${person.name}`} className="min-h-11 rounded-lg px-3 font-semibold text-link">
       {(close) => (
         <>
           <Form
@@ -74,7 +75,7 @@ export function EditPerson({ person, companies }: { person: Person; companies: C
               });
               if (!error) {
                 close();
-                router.refresh();
+                startUpdate(() => router.refresh());
               }
               return error;
             }}

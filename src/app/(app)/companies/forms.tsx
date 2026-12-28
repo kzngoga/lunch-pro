@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { Field, Form } from "@/components/form";
 import { Modal } from "@/components/modal";
 import { SelectField } from "@/components/select-field";
@@ -10,8 +11,10 @@ type Company = { id: number; name: string; invoiceEmail: string; payPeriod: stri
 
 export function CompanyDialog({ company }: { company?: Company }) {
   const router = useRouter();
+  const [updating, startUpdate] = useTransition();
   return (
     <Modal
+      busy={updating}
       trigger={company ? "Edit" : "Add a company"}
       label={company ? `Edit ${company.name}` : undefined}
       title={company ? `Edit ${company.name}` : "Add a company"}
@@ -24,7 +27,7 @@ export function CompanyDialog({ company }: { company?: Company }) {
             const { error } = await send(company ? "PATCH" : "POST", company ? `/api/companies/${company.id}` : "/api/companies", values);
             if (!error) {
               close();
-              router.refresh();
+              startUpdate(() => router.refresh());
             }
             return error;
           }}

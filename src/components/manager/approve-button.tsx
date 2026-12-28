@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { BigButton, Form } from "@/components/form";
 import { Modal } from "@/components/modal";
 import { SelectField } from "@/components/select-field";
@@ -11,8 +12,9 @@ type Props = { person: Person; companies: { id: number; name: string }[] };
 
 export function ApproveButton({ person, companies }: Props) {
   const router = useRouter();
+  const [updating, startUpdate] = useTransition();
   return (
-    <Modal trigger="Review" label={`Review ${person.name}`} title={`Approve ${person.name}?`} className="min-h-11 rounded-xl bg-primary px-4 text-[15px] font-bold text-primary-foreground">
+    <Modal trigger="Review" busy={updating} label={`Review ${person.name}`} title={`Approve ${person.name}?`} className="min-h-11 rounded-xl bg-primary px-4 text-[15px] font-bold text-primary-foreground">
       {(close) => (
         <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
@@ -28,7 +30,7 @@ export function ApproveButton({ person, companies }: Props) {
               });
               if (!error) {
                 close();
-                router.refresh();
+                startUpdate(() => router.refresh());
               }
               return error;
             }}
@@ -43,7 +45,7 @@ export function ApproveButton({ person, companies }: Props) {
               const { error } = await send("DELETE", `/api/users/${person.id}`);
               if (error) return window.alert(error);
               close();
-              router.refresh();
+              startUpdate(() => router.refresh());
             }}
           >
             Reject

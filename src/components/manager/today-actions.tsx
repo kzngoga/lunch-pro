@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useOptimistic, useState } from "react";
+import { startTransition, useOptimistic, useState, useTransition } from "react";
 import { BigButton, ErrorText, Field } from "@/components/form";
 import { Modal } from "@/components/modal";
 import { send } from "@/lib/client-api";
@@ -85,8 +85,7 @@ const asTime = (seconds: number) => `${String(Math.floor(seconds / 3600)).padSta
 
 const duration = (minutes: number) => [minutes >= 60 && `${Math.floor(minutes / 60)} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(" ");
 
-function ClosingForm({ current, usual, close }: { current: string; usual: string; close: () => void }) {
-  const router = useRouter();
+function ClosingForm({ current, usual, onSaved }: { current: string; usual: string; onSaved: () => void }) {
   const [time, setTime] = useState(current);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,8 +97,7 @@ function ClosingForm({ current, usual, close }: { current: string; usual: string
     const result = await send(method, "/api/today/closing", method === "PUT" ? { closingTime: time } : undefined);
     setBusy(false);
     if (result.error) return setError(result.error);
-    close();
-    router.refresh();
+    onSaved();
   }
 
   return (
@@ -125,9 +123,11 @@ function ClosingForm({ current, usual, close }: { current: string; usual: string
 }
 
 export function ChangeClosing({ current, usual }: { current: string; usual: string }) {
+  const router = useRouter();
+  const [updating, startUpdate] = useTransition();
   return (
-    <Modal trigger="Change closing time" title="Change today’s closing time" className="min-h-12 rounded-xl border bg-background px-5 font-semibold text-foreground">
-      {(close) => <ClosingForm current={current} usual={usual} close={close} />}
+    <Modal trigger="Change closing time" busy={updating} title="Change today’s closing time" className="min-h-12 rounded-xl border bg-background px-5 font-semibold text-foreground">
+      {(close) => <ClosingForm current={current} usual={usual} onSaved={() => { close(); startUpdate(() => router.refresh()); }} />}
     </Modal>
   );
 }

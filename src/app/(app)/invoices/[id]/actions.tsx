@@ -12,8 +12,11 @@ type Props = { id: number; status: "paid" | "unpaid"; pdf: InvoicePdfData };
 export function InvoiceActions({ id, status, pdf }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [refreshing, startRefresh] = useTransition();
+  const [marking, startMarking] = useTransition();
+  const [leaving, startLeaving] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  const waiting = busy || marking || leaving;
 
   async function run(action: () => Promise<string | null>) {
     setBusy(true);
@@ -23,17 +26,19 @@ export function InvoiceActions({ id, status, pdf }: Props) {
 
   const mark = () => run(async () => {
     const { error } = await send("PATCH", `/api/invoices/${id}`, { status: status === "paid" ? "unpaid" : "paid" });
-    startRefresh(() => router.refresh());
+    startMarking(() => router.refresh());
     return error;
   });
 
   const cancel = () => {
     if (!window.confirm("Cancel this invoice? Its lunches can then be invoiced again.")) return;
-    run(async () => {
+    return run(async () => {
       const { error } = await send("DELETE", `/api/invoices/${id}`);
       if (!error) {
-        router.push("/invoices");
-        router.refresh();
+        startLeaving(() => {
+          router.push("/invoices");
+          router.refresh();
+        });
       }
       return error;
     });
@@ -43,9 +48,9 @@ export function InvoiceActions({ id, status, pdf }: Props) {
     <div className="flex flex-col gap-2">
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-col gap-2 sm:flex-row sm:*:w-auto sm:*:flex-auto">
-        <BigButton disabled={busy || refreshing} onClick={() => run(async () => { await downloadInvoice(pdf); return null; })}>Download PDF</BigButton>
-        <BigButton variant="outline" disabled={busy || refreshing} onClick={mark}>{status === "paid" ? "Mark as unpaid" : "Mark as paid"}</BigButton>
-        {status === "unpaid" && <BigButton variant="outline" disabled={busy || refreshing} onClick={cancel}>Cancel invoice</BigButton>}
+        <BigButton disabled={waiting} onClick={() => run(async () => { await downloadInvoice(pdf); return null; })}>Download PDF</BigButton>
+        <BigButton variant="outline" busy={marking} disabled={waiting} onClick={mark}>{status === "paid" ? "Mark as unpaid" : "Mark as paid"}</BigButton>
+        {status === "unpaid" && <BigButton variant="outline" busy={leaving} disabled={waiting} onClick={cancel}>Cancel invoice</BigButton>}
       </div>
     </div>
   );
