@@ -13,7 +13,7 @@ const input = z.object({
 });
 
 export const POST = handle(async (request) => {
-  const me = await requireUser(request, { allowPending: true, allowPasswordChange: true });
+  const me = await requireUser(request, { allowPasswordChange: true });
   const { currentPassword, newPassword } = await body(request, input);
   if (currentPassword === newPassword) throw new ApiError(400, "Choose a different password.");
   if (!(await checkPassword(getDb(), getAuth(), me.id, currentPassword))) {

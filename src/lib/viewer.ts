@@ -17,7 +17,6 @@ export async function requireViewer() {
   const viewer = await getViewer();
   if (!viewer) redirect("/login");
   if (viewer.mustChangePassword) redirect("/new-password");
-  if (viewer.status === "pending") redirect("/pending");
   if (viewer.role === "manager" && !viewer.recoveryCodeHash) redirect("/recovery-code");
   return viewer;
 }

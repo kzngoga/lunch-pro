@@ -4,12 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, Form } from "@/components/form";
 import { RecoveryCode } from "@/components/recovery-code";
-import { SelectField } from "@/components/select-field";
 import { send } from "@/lib/client-api";
 
-type ProfileProps = { name: string; phone: string; companyId: number | null; companies: { id: number; name: string }[] };
-
-export function ProfileForm({ name, phone, companyId, companies }: ProfileProps) {
+export function ProfileForm({ name, phone }: { name: string; phone: string }) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   return (
@@ -17,7 +14,7 @@ export function ProfileForm({ name, phone, companyId, companies }: ProfileProps)
       submit="Save changes"
       onSubmit={async (values) => {
         setSaved(false);
-        const { error } = await send("PATCH", "/api/me", { name: values.name, phone: values.phone, companyId: values.companyId ? Number(values.companyId) : null });
+        const { error } = await send("PATCH", "/api/me", { name: values.name, phone: values.phone });
         if (!error) {
           setSaved(true);
           router.refresh();
@@ -27,8 +24,6 @@ export function ProfileForm({ name, phone, companyId, companies }: ProfileProps)
     >
       <Field id="name" label="Name" defaultValue={name} required autoComplete="name" />
       <Field id="phone" label="Phone number" type="tel" defaultValue={phone} required autoComplete="tel" placeholder="0788 123 456" hint="You use it to log in." />
-      <SelectField id="companyId" label="Company" defaultValue={companyId ?? ""} options={[["", "No company"], ...companies.map((c) => [c.id, c.name] as [number, string])]} />
-      <p className="text-sm text-muted-foreground">A new company pays for your lunches from today. Past lunches stay as they were.</p>
       {saved && <p role="status" className="font-medium text-link">Saved.</p>}
     </Form>
   );

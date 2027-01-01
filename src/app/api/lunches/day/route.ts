@@ -1,5 +1,5 @@
 import { handle } from "@/lib/api";
-import { countByCompany, dayStatus, listLunches } from "@/lib/lunches";
+import { dayStatus, listLunches } from "@/lib/lunches";
 import { requireManager } from "@/lib/session";
 import { isoDate } from "@/lib/validation";
 
@@ -11,7 +11,6 @@ export const GET = handle(async (request) => {
   return {
     ...status,
     total: people.length,
-    companies: countByCompany(people),
     people,
   };
 });

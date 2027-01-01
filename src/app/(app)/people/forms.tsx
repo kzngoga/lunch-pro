@@ -9,8 +9,6 @@ import { send } from "@/lib/client-api";
 import { showPhone } from "@/lib/phone";
 import type { Person } from "@/lib/users";
 
-type Companies = { id: number; name: string }[];
-
 export function CopyLink() {
   const [copied, setCopied] = useState(false);
   return (
@@ -58,7 +56,7 @@ function ResetPassword({ person }: { person: Person }) {
   );
 }
 
-export function EditPerson({ person, companies }: { person: Person; companies: Companies }) {
+export function EditPerson({ person }: { person: Person }) {
   const router = useRouter();
   const [updating, startUpdate] = useTransition();
   return (
@@ -69,8 +67,6 @@ export function EditPerson({ person, companies }: { person: Person; companies: C
             submit="Save"
             onSubmit={async (values) => {
               const { error } = await send("PATCH", `/api/users/${person.id}`, {
-                companyId: values.companyId ? Number(values.companyId) : null,
-                billedTo: values.billedTo,
                 role: values.role,
                 status: values.status,
                 phone: values.phone,
@@ -83,8 +79,6 @@ export function EditPerson({ person, companies }: { person: Person; companies: C
             }}
           >
             <Field id="phone" label="Phone number" type="tel" defaultValue={showPhone(person.phone)} required hint="They use it to log in." />
-            <SelectField id="companyId" label="Company" defaultValue={person.companyId ?? ""} options={[["", "No company"], ...companies.map((c) => [c.id, c.name] as [number, string])]} />
-            <SelectField id="billedTo" label="Lunches paid by" defaultValue={person.billedTo} options={[["company", "Their company"], ["self", "Themselves"]]} />
             <SelectField id="role" label="Role" defaultValue={person.role} options={[["employee", "Employee"], ["manager", "Manager"]]} />
             <SelectField id="status" label="Status" defaultValue={person.status} options={[["active", "Active"], ["inactive", "Inactive"]]} />
             <p className="text-sm text-muted-foreground">Managers can see and change everything. Inactive people can’t log in; their past lunches are kept.</p>

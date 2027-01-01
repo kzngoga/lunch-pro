@@ -20,7 +20,7 @@ export default async function MyLunchesPage() {
       <h1 className="text-3xl font-extrabold">My lunches</h1>
       {owed > 0 && (
         <div className="rounded-2xl bg-accent px-5 py-4">
-          <p>To pay</p>
+          <p>Not paid yet</p>
           <p className="text-4xl font-extrabold">{money(currency, owed)}</p>
           <p className="text-sm">
             {unpaidBills > 0 && `${money(currency, unpaidBills)} billed and unpaid. `}
@@ -34,7 +34,6 @@ export default async function MyLunchesPage() {
         today={status.today}
         todayOpen={status.open}
         lastDay={addDays(status.today, DAYS_AHEAD)}
-        paidBy={viewer.billedTo === "company" ? `Paid by ${viewer.companyName}.` : "You pay for your lunches."}
       />
     </div>
   );

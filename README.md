@@ -10,7 +10,7 @@ Needs Node 22, pnpm and PostgreSQL.
 2. Copy `.env.example` to `.env.local` and fill it in.
 3. `createdb lunch_pro_dev` if you use a local database.
 4. `pnpm db:migrate`
-5. `pnpm db:seed --sample` (leave out `--sample` for real data).
+5. `pnpm db:seed` creates the first manager.
 6. `pnpm dev`
 
 ## Checks

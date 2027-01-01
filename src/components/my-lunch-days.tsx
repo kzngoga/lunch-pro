@@ -8,9 +8,9 @@ import { useMyLunches } from "@/components/use-my-lunches";
 import { longDate, lunchCount, shortWeekday } from "@/lib/format";
 import type { dayStatus } from "@/lib/lunches";
 
-type Props = { status: Awaited<ReturnType<typeof dayStatus>>; dates: string[]; coming: string[]; manager: boolean; paidBy: string };
+type Props = { status: Awaited<ReturnType<typeof dayStatus>>; dates: string[]; coming: string[]; manager: boolean };
 
-export function MyLunchDays({ status, dates, coming, manager, paidBy }: Props) {
+export function MyLunchDays({ status, dates, coming, manager }: Props) {
   const { booked, toggle } = useMyLunches(dates);
   const { today } = status;
   const signedUp = booked.has(today);
@@ -63,7 +63,6 @@ export function MyLunchDays({ status, dates, coming, manager, paidBy }: Props) {
         <div className="pt-2">
           <p className="font-semibold">{lunchCount(eaten)} this month</p>
           {manager && <Link href="/lunches" className="font-semibold text-link underline">See my lunches</Link>}
-          <p className="text-sm text-muted-foreground">{paidBy}</p>
         </div>
       </section>
     </>

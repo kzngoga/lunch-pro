@@ -6,8 +6,7 @@ import { requireManagerViewer } from "@/lib/viewer";
 export const metadata: Metadata = { title: "More · Lunch Pro" };
 
 const links = [
-  { href: "/people", title: "People", detail: "Approve and edit accounts" },
-  { href: "/companies", title: "Companies", detail: "Who pays, and how often" },
+  { href: "/people", title: "People", detail: "Edit accounts and reset passwords" },
   { href: "/settings", title: "Settings", detail: "Price, closing time, invoices" },
   { href: "/my-lunch", title: "My lunch", detail: "Sign up or cancel your own" },
   { href: "/account", title: "Account", detail: "Your details and password" },

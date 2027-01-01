@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { getDb } from "@/db";
-import { closingOverrides, companies, lunches, lunchPrices, settings, user } from "@/db/schema";
+import { closingOverrides, lunches, lunchPrices, settings, user } from "@/db/schema";
 import { ApiError } from "./api";
 import { addDays, now, toSeconds, weekday } from "./dates";
 
@@ -66,13 +66,11 @@ export async function addLunch(actor: Actor, userId: string, date: string) {
     getDb().select().from(user).where(eq(user.id, userId)),
     priceFor(date),
   ]);
-  if (!person || person.status === "pending") throw new ApiError(404, "Person not found.");
+  if (!person) throw new ApiError(404, "Person not found.");
   await getDb().insert(lunches).values({
     userId,
     date,
     price,
-    billedTo: person.billedTo,
-    companyId: person.companyId,
     addedBy: actor.id === userId ? null : actor.id,
   }).onConflictDoNothing();
 }
@@ -88,21 +86,16 @@ export async function removeLunch(actor: Actor, userId: string, date: string) {
   await getDb().delete(lunches).where(and(match, isNull(lunches.invoiceId)));
 }
 
-type Filters = { from: string; to: string; userId?: string; companyId?: number | "none" };
+type Filters = { from: string; to: string; userId?: string };
 
-export function listLunches({ from, to, userId, companyId }: Filters) {
+export function listLunches({ from, to, userId }: Filters) {
   const where: SQL[] = [gte(lunches.date, from), lte(lunches.date, to)];
   if (userId) where.push(eq(lunches.userId, userId));
-  if (companyId === "none") where.push(isNull(lunches.companyId));
-  else if (companyId) where.push(eq(lunches.companyId, companyId));
   return getDb()
     .select({
       date: lunches.date,
       userId: lunches.userId,
       name: user.name,
-      companyId: lunches.companyId,
-      companyName: companies.name,
-      billedTo: lunches.billedTo,
       price: lunches.price,
       addedByManager: lunches.addedBy,
       signedUpAt: lunches.createdAt,
@@ -110,19 +103,9 @@ export function listLunches({ from, to, userId, companyId }: Filters) {
     })
     .from(lunches)
     .innerJoin(user, eq(lunches.userId, user.id))
-    .leftJoin(companies, eq(lunches.companyId, companies.id))
     .where(and(...where))
     .orderBy(asc(lunches.date), asc(user.name))
     .then((rows) => rows.map((row) => ({ ...row, addedByManager: row.addedByManager !== null })));
-}
-
-export function countByCompany(people: { companyName: string | null }[]) {
-  const counts = new Map<string, number>();
-  for (const { companyName } of people) {
-    const name = companyName ?? "No company";
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  return [...counts].map(([name, count]) => ({ name, count }));
 }
 
 export async function loadSettingsWithPrices() {

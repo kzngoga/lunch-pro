@@ -9,13 +9,13 @@ export async function myLunchDates(userId: string) {
   return rows.map(({ date }) => date);
 }
 
-// What the person still owes personally, ahead of any invoice
+// A shared invoice counts only the person's own lunches
 export async function myBalance(userId: string) {
   const [[unbilled], [billed]] = await Promise.all([
     getDb().select({ lunches: count(), amount: sum(lunches.price) }).from(lunches)
-      .where(and(eq(lunches.userId, userId), eq(lunches.billedTo, "self"), isNull(lunches.invoiceId))),
-    getDb().select({ amount: sum(invoices.total) }).from(invoices)
-      .where(and(eq(invoices.userId, userId), eq(invoices.status, "unpaid"))),
+      .where(and(eq(lunches.userId, userId), isNull(lunches.invoiceId))),
+    getDb().select({ amount: sum(lunches.price) }).from(lunches).innerJoin(invoices, eq(lunches.invoiceId, invoices.id))
+      .where(and(eq(lunches.userId, userId), eq(invoices.status, "unpaid"))),
   ]);
   return {
     unbilled: { lunches: unbilled.lunches, amount: Number(unbilled.amount ?? 0) },
@@ -33,7 +33,7 @@ export async function myMonth(userId: string, month: string) {
     to,
     currency,
     lunchDays,
-    lunches: rows.map(({ date, price, billedTo }) => ({ date, price, billedTo })),
+    lunches: rows.map(({ date, price }) => ({ date, price })),
     ...(await myBalance(userId)),
   };
 }

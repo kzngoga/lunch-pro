@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Invoices · Lunch Pro" };
 
 export default async function InvoicesPage() {
   const [, invoices, unbilled, { currency }] = await Promise.all([requireManagerViewer(), listInvoices(), listUnbilled(), loadSettings()]);
+  const waiting = [...Map.groupBy(unbilled, (line) => line.userId)].map(([userId, lines]) => ({ userId, name: lines[0].name, lunches: lines.length, amount: lines.reduce((total, line) => total + line.price, 0) }));
   const unpaid = invoices.filter((i) => i.status === "unpaid");
 
   return (
@@ -18,7 +19,7 @@ export default async function InvoicesPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-3xl font-extrabold">Invoices</h1>
-            <p className="text-muted-foreground">For companies, and for people who pay for themselves</p>
+            <p className="text-muted-foreground">For one person, or several people together</p>
           </div>
           <Link href="/invoices/new" className="flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground">New invoice</Link>
         </div>
@@ -40,22 +41,19 @@ export default async function InvoicesPage() {
           ))}
           {!invoices.length && <li className="px-4 py-6 text-center text-muted-foreground">No invoices yet.</li>}
         </ul>
-        {unbilled.length > 0 && (
+        {waiting.length > 0 && (
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-bold">Not invoiced yet</h2>
             <ul className="flex flex-col divide-y rounded-2xl border">
-              {unbilled.map((row) => {
-                const payer = "companyId" in row ? `c-${row.companyId}` : `u-${row.userId}`;
-                return (
-                  <li key={payer} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span>
-                      <span className="block font-semibold">{row.name}</span>
-                      <span className="text-sm text-muted-foreground">{lunchCount(row.lunches)}, {money(currency, row.amount)}</span>
-                    </span>
-                    <Link href={`/invoices/new?payer=${payer}`} aria-label={`Invoice ${row.name}`} className="flex min-h-11 items-center rounded-lg px-3 font-semibold text-link">Invoice</Link>
-                  </li>
-                );
-              })}
+              {waiting.map((row) => (
+                <li key={row.userId} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <span>
+                    <span className="block font-semibold">{row.name}</span>
+                    <span className="text-sm text-muted-foreground">{lunchCount(row.lunches)}, {money(currency, row.amount)}</span>
+                  </span>
+                  <Link href={`/invoices/new?person=${row.userId}`} aria-label={`Invoice ${row.name}`} className="flex min-h-11 items-center rounded-lg px-3 font-semibold text-link">Invoice</Link>
+                </li>
+              ))}
             </ul>
           </section>
         )}

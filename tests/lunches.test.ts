@@ -10,7 +10,6 @@ test("lunches", async (t) => {
   const tomorrow = addDays(day, 1);
   const yesterday = addDays(day, -1);
   const month = day.slice(0, 7);
-  let companyId = 0;
   let personId = "";
 
   const closeAt = (closingTime: string) => manager("PUT", "/api/today/closing", { closingTime });
@@ -21,16 +20,10 @@ test("lunches", async (t) => {
       phone: process.env.MANAGER_PHONE, password: process.env.MANAGER_PASSWORD,
     });
     assert.equal((await manager("PATCH", "/api/settings", { lunchDays: [1, 2, 3, 4, 5, 6, 7] })).status, 200);
-    const company = await manager("POST", "/api/companies", {
-      name: "Baobab", payPeriod: "monthly",
-    });
-    companyId = company.body.id;
     await person("POST", "/api/auth/sign-up/email", {
-      name: "Amina", phone: "0700000003", password: "password-123", companyId,
+      name: "Amina", phone: "0700000003", password: "password-123",
     });
     personId = (await person("GET", "/api/me")).body.id;
-    assert.equal((await person("GET", "/api/today")).status, 403);
-    await manager("POST", `/api/users/${personId}/approve`, { companyId, billedTo: "company" });
   });
 
   await t.test("sign up and cancel before closing", async () => {
@@ -53,7 +46,6 @@ test("lunches", async (t) => {
     assert.equal((await person("DELETE", `/api/lunches?date=${day}`)).status, 409);
     const list = await dayList();
     assert.equal(list.people[0].addedByManager, true);
-    assert.deepEqual(list.companies, [{ name: "Baobab", count: 1 }]);
   });
 
   await t.test("today's time can be reset to the usual one", async () => {
@@ -81,29 +73,13 @@ test("lunches", async (t) => {
 
   await t.test("a new price applies from its date only", async () => {
     await manager("PATCH", "/api/settings", { price: { amount: 4000, effectiveFrom: tomorrow } });
-    const rows = (await manager("GET", `/api/lunches?from=${yesterday}&to=${tomorrow}&companyId=${companyId}`)).body;
+    const rows = (await manager("GET", `/api/lunches?from=${yesterday}&to=${tomorrow}&userId=${personId}`)).body;
     assert.deepEqual(rows.map((r: { price: number }) => r.price), [3000, 3000, 4000]);
   });
 
-  await t.test("a new company pays from today only", async () => {
-    const other = (await manager("POST", "/api/companies", { name: "Acacia", payPeriod: "monthly" })).body.id;
-    const move = (to: number | null) => person("PATCH", "/api/me", { name: "Amina", phone: "0700000003", companyId: to });
-    const payers = async () => (await manager("GET", `/api/lunches?from=${yesterday}&to=${tomorrow}`)).body.map((r: { companyId: number | null }) => r.companyId);
-    assert.equal((await move(9999)).status, 400);
-    assert.equal((await move(other)).status, 200);
-    assert.deepEqual(await payers(), [companyId, other, other]);
-    assert.equal((await move(null)).status, 200);
-    assert.equal((await person("GET", "/api/me")).body.billedTo, "self");
-    assert.equal((await move(companyId)).status, 200);
-    assert.equal((await person("GET", "/api/me")).body.billedTo, "company");
-    assert.deepEqual(await payers(), [companyId, companyId, companyId]);
-  });
-
   await t.test("own lunches and what is owed", async () => {
-    assert.equal((await person("GET", `/api/me/lunches?month=${month}`)).body.unbilled.amount, 0);
-    await manager("PATCH", `/api/users/${personId}`, { billedTo: "self" });
-    const mine = (await person("GET", "/api/me/lunches")).body;
-    assert.deepEqual(mine.unbilled, { lunches: 2, amount: 7000 });
+    const mine = (await person("GET", `/api/me/lunches?month=${month}`)).body;
+    assert.deepEqual(mine.unbilled, { lunches: 3, amount: 10000 });
   });
 
   await t.test("leaving cancels coming lunches but keeps past ones", async () => {

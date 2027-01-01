@@ -9,9 +9,9 @@ import { longDate, lunchCount, monthName } from "@/lib/format";
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const arrow = "flex size-11 items-center justify-center rounded-lg border text-xl";
 
-type Props = { dates: string[]; lunchDays: number[]; today: string; todayOpen: boolean; lastDay: string; paidBy: string };
+type Props = { dates: string[]; lunchDays: number[]; today: string; todayOpen: boolean; lastDay: string };
 
-export function MyCalendar({ dates, lunchDays, today, todayOpen, lastDay, paidBy }: Props) {
+export function MyCalendar({ dates, lunchDays, today, todayOpen, lastDay }: Props) {
   const wanted = useSearchParams().get("month");
   const month = wanted && /^\d{4}-(0[1-9]|1[0-2])$/.test(wanted) ? wanted : today.slice(0, 7);
   const { from, to } = monthRange(month);
@@ -51,7 +51,7 @@ export function MyCalendar({ dates, lunchDays, today, todayOpen, lastDay, paidBy
       <p className="text-sm text-muted-foreground">Tap a coming day to sign up or cancel.</p>
       <div className="rounded-2xl bg-accent px-5 py-4">
         <p className="text-2xl font-extrabold">{lunchCount(booked.size)}</p>
-        <p className="text-sm">In {monthName(month)}. {paidBy}</p>
+        <p className="text-sm">In {monthName(month)}.</p>
       </div>
     </>
   );

@@ -34,7 +34,7 @@ export function RemoveLunch({ date, userId, name }: { date: string; userId: stri
   );
 }
 
-type Candidate = { id: string; name: string; companyName: string | null; added: boolean };
+type Candidate = { id: string; name: string; phone: string; added: boolean };
 
 export function AddPerson({ date, title, people }: { date: string; title: string; people: Candidate[] }) {
   const router = useRouter();
@@ -64,7 +64,7 @@ export function AddPerson({ date, title, people }: { date: string; title: string
           <ul className="flex max-h-72 flex-col divide-y overflow-y-auto">
             {found.map((person) => (
               <li key={person.id} className="flex min-h-14 shrink-0 items-center justify-between gap-3 py-2">
-                <span><span className="block font-semibold">{person.name}</span><span className="text-sm text-muted-foreground">{person.companyName ?? "No company"}</span></span>
+                <span><span className="block font-semibold">{person.name}</span><span className="text-sm text-muted-foreground">{person.phone}</span></span>
                 {person.added || added.includes(person.id) ? <span className="text-sm text-muted-foreground">Already in</span> : (
                   <button type="button" onClick={() => add(person.id)} disabled={adding.includes(person.id)} className="min-h-11 cursor-pointer rounded-xl border px-4 font-semibold disabled:opacity-60">
                     {adding.includes(person.id) ? "Adding…" : "Add"}

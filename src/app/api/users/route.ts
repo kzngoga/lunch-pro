@@ -4,8 +4,7 @@ import { requireManager } from "@/lib/session";
 import { listPeople } from "@/lib/users";
 
 const filters = z.object({
-  status: z.enum(["pending", "active", "inactive"]).optional(),
-  companyId: z.coerce.number().int().positive().optional(),
+  status: z.enum(["active", "inactive"]).optional(),
   q: z.string().trim().max(100).optional(),
 });
 

@@ -15,7 +15,6 @@ export async function MyLunchToday({ viewer }: { viewer: Viewer }) {
       dates={dates}
       coming={coming}
       manager={viewer.role === "manager"}
-      paidBy={viewer.billedTo === "company" ? `Paid by ${viewer.companyName}` : "You pay for your lunches"}
     />
   );
 }

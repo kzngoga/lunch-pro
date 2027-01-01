@@ -3,6 +3,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { send } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 import { Countdown } from "./countdown";
 
@@ -16,7 +17,6 @@ const managerTabs = [
   { href: "/", label: "Today" },
   { href: "/history", label: "History" },
   { href: "/people", label: "People" },
-  { href: "/companies", label: "Companies" },
   { href: "/invoices", label: "Invoices" },
   { href: "/settings", label: "Settings" },
   { href: "/my-lunch", label: "My lunch" },
@@ -52,6 +52,16 @@ export function Tabs({ manager, place }: { manager: boolean; place: "top" | "bot
   ));
 }
 
+let renewedAt = 0;
+
+// Only a request from the browser can extend the login, so this asks once a day
+async function renewLogin() {
+  if (Date.now() - renewedAt < 86_400_000) return;
+  renewedAt = Date.now();
+  const { error } = await send("GET", "/api/auth/get-session");
+  if (error) renewedAt = 0;
+}
+
 // Menu pages open from memory, then this updates them if they are old
 export function KeepFresh() {
   const pathname = usePathname();
@@ -59,7 +69,9 @@ export function KeepFresh() {
   const loadedAt = useRef(0);
 
   useEffect(() => {
+    void renewLogin();
     const refreshIfOld = () => {
+      void renewLogin();
       if (document.hidden || Date.now() - loadedAt.current < 15_000) return;
       loadedAt.current = Date.now();
       router.refresh();

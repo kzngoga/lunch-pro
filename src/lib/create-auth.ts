@@ -11,8 +11,6 @@ export function createAuth(db: Db) {
     user: {
       additionalFields: {
         phone: { type: "string", required: true },
-        companyId: { type: "number", required: false },
-        billedTo: { type: "string", required: false, input: false },
         role: { type: "string", required: false, input: false },
         status: { type: "string", required: false, input: false },
       },
@@ -21,15 +19,9 @@ export function createAuth(db: Db) {
       user: {
         create: {
           before: async (data) => {
-            const companyId = (data.companyId as number | null | undefined) ?? null;
-            if (companyId !== null) {
-              const [company] = await db.select().from(schema.companies).where(eq(schema.companies.id, companyId));
-              if (!company) throw new APIError("BAD_REQUEST", { message: "Choose a company from the list." });
-            }
             const name = data.name.trim();
             if (!name) throw new APIError("BAD_REQUEST", { message: "Enter your name." });
-            const billedTo = companyId === null ? "self" : "company";
-            return { data: { ...data, name, companyId, billedTo, role: "employee", status: "pending" } };
+            return { data: { ...data, name, role: "employee", status: "active" } };
           },
         },
       },
@@ -42,6 +34,8 @@ export function createAuth(db: Db) {
         },
       },
     },
+    // Browsers allow 400 days at most, and every day of use starts the count again
+    session: { expiresIn: 400 * 86_400, updateAge: 86_400 },
     // An office shares one IP address, so the defaults are too strict
     rateLimit: {
       storage: "database",

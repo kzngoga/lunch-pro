@@ -12,20 +12,16 @@ test("invoices", async (t) => {
   const day = today("Africa/Kigali");
   const from = addDays(day, -3);
   const past = [from, addDays(day, -2), addDays(day, -1)];
-  let companyId = 0;
   let workerId = "";
   let soloId = "";
   let invoiceId = 0;
 
   let people = 10;
-  const signUp = async (who: ReturnType<typeof client>, name: string, company: number | null) => {
+  const signUp = async (who: ReturnType<typeof client>, name: string) => {
     await who("POST", "/api/auth/sign-up/email", {
-      name, phone: `07000000${people++}`, password: "password-123", companyId: company,
+      name, phone: `07000000${people++}`, password: "password-123"
     });
-    const id = (await who("GET", "/api/me")).body.id;
-    const billedTo = company === null ? "self" : "company";
-    await manager("POST", `/api/users/${id}/approve`, { companyId: company, billedTo });
-    return id;
+    return (await who("GET", "/api/me")).body.id;
   };
 
   await t.test("setup", async () => {
@@ -33,34 +29,23 @@ test("invoices", async (t) => {
       phone: process.env.MANAGER_PHONE, password: process.env.MANAGER_PASSWORD,
     });
     await manager("PATCH", "/api/settings", { businessName: "Test Coffee", paymentDetails: "Pay at the counter." });
-    const company = await manager("POST", "/api/companies", {
-      name: "Kite", payPeriod: "weekly",
-    });
-    companyId = company.body.id;
-    workerId = await signUp(worker, "Hanna", companyId);
-    soloId = await signUp(solo, "Joël", null);
+    workerId = await signUp(worker, "Hanna");
+    soloId = await signUp(solo, "Joël");
     for (const date of past) await manager("POST", "/api/lunches", { date, userId: workerId });
     await manager("POST", "/api/lunches", { date: from, userId: soloId });
   });
 
-  await t.test("preview lists only what the company pays", async () => {
-    const preview = await manager("GET", `/api/invoices/preview?companyId=${companyId}&from=${from}&to=${past[2]}`);
-    assert.equal(preview.body.total, 9000);
-    assert.deepEqual(preview.body.rows.map((r: { name: string; lunches: number }) => [r.name, r.lunches]), [["Hanna", 3]]);
-    assert.equal((await worker("GET", "/api/invoices")).status, 403);
-  });
-
   await t.test("periods that can still change are refused", async () => {
-    const future = { companyId, from, to: addDays(day, 1) };
+    const future = { userIds: [workerId], from, to: addDays(day, 1) };
     assert.equal((await manager("POST", "/api/invoices", future)).status, 400);
     await manager("PUT", "/api/today/closing", { closingTime: "23:59" });
-    assert.equal((await manager("POST", "/api/invoices", { companyId, from, to: day })).status, 409);
-    assert.equal((await manager("POST", "/api/invoices", { from, to: day })).status, 400);
+    assert.equal((await manager("POST", "/api/invoices", { userIds: [workerId], from, to: day })).status, 409);
+    assert.equal((await manager("POST", "/api/invoices", { userIds: [], from, to: past[2] })).status, 400);
     await manager("DELETE", "/api/today/closing");
   });
 
   await t.test("a lunch is billed once and then locked", async () => {
-    const data = { companyId, from, to: past[2] };
+    const data = { userIds: [workerId], title: " Kite ", from, to: past[2] };
     const created = await manager("POST", "/api/invoices", data);
     assert.equal(created.status, 201);
     assert.equal(created.body.total, 9000);
@@ -89,14 +74,23 @@ test("invoices", async (t) => {
     await manager("PATCH", `/api/invoices/${invoiceId}`, { status: "unpaid" });
     assert.equal((await manager("DELETE", `/api/invoices/${invoiceId}`)).status, 200);
     const unbilled = (await manager("GET", "/api/invoices/unbilled")).body;
-    assert.equal(unbilled.find((r: { name: string }) => r.name === "Kite").amount, 9000);
+    assert.equal(unbilled.filter((r: { userId: string }) => r.userId === workerId).length, 3);
   });
 
-  await t.test("a self-paying person sees their bill", async () => {
-    const bill = await manager("POST", "/api/invoices", { userId: soloId, from, to: past[2] });
+  await t.test("people share one invoice and see only their own part", async () => {
+    const shared = { userIds: [workerId, soloId], from, to: past[2] };
+    const bill = await manager("POST", "/api/invoices", shared);
     assert.equal(bill.status, 201);
+    assert.equal(bill.body.total, 12000);
+    const detail = (await manager("GET", `/api/invoices/${bill.body.id}`)).body;
+    assert.equal(detail.payer, "Hanna and Joël");
+    assert.deepEqual(detail.rows.map((r: { name: string; amount: number }) => [r.name, r.amount]), [["Hanna", 9000], ["Joël", 3000]]);
+    const list = (await manager("GET", "/api/invoices")).body.invoices;
+    assert.equal(list.length, 1);
+    assert.equal(list[0].lunches, 4);
     const mine = (await solo("GET", "/api/me/lunches")).body;
     assert.equal(mine.unpaidBills, 3000);
     assert.equal(mine.unbilled.amount, 0);
+    assert.equal((await worker("GET", "/api/invoices")).status, 403);
   });
 });

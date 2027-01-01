@@ -9,7 +9,6 @@ const filters = z.object({
   from: isoDate,
   to: isoDate,
   userId: z.string().max(100).optional(),
-  companyId: z.union([z.literal("none"), z.coerce.number().int().positive()]).optional(),
 });
 
 const target = z.object({ date: isoDate, userId: z.string().max(100).optional() });

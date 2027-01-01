@@ -7,7 +7,6 @@ test("accounts and people", async (t) => {
   const person = client();
   const stranger = client();
   const phone = "0700 000 002";
-  let companyId = 0;
   let personId = "";
   let managerId = "";
 
@@ -24,52 +23,34 @@ test("accounts and people", async (t) => {
     assert.equal((await manager("POST", "/api/me/recovery-code", {})).status, 400);
   });
 
-  await t.test("companies", async () => {
-    const data = { name: "Northline", payPeriod: "weekly" };
-    assert.equal((await stranger("POST", "/api/companies", data)).status, 401);
-    const created = await manager("POST", "/api/companies", data);
-    assert.equal(created.status, 201);
-    companyId = created.body.id;
-    assert.equal((await manager("POST", "/api/companies", data)).status, 409);
-    const open = await stranger("GET", "/api/companies");
-    assert.deepEqual(Object.keys(open.body[0]), ["id", "name"]);
-  });
-
-  await t.test("sign up starts pending and cannot choose a role", async () => {
-    const data = { name: "Grace", phone, password: "password-123", companyId };
-    const attempt = await stranger("POST", "/api/auth/sign-up/email", { ...data, role: "manager" });
-    assert.equal(attempt.status, 400);
+  await t.test("sign up works at once and cannot choose a role", async () => {
+    const data = { name: "Grace", phone, password: "password-123" };
+    assert.equal((await stranger("POST", "/api/auth/sign-up/email", { ...data, role: "manager" })).status, 400);
     assert.equal((await person("POST", "/api/auth/sign-up/email", data)).status, 200);
     const me = await person("GET", "/api/me");
-    assert.equal(me.body.status, "pending");
+    assert.equal(me.body.status, "active");
     assert.equal(me.body.role, "employee");
-    assert.equal(me.body.billedTo, "company");
     assert.equal(me.body.phone, "+250700000002");
     personId = me.body.id;
+    assert.equal((await person("GET", "/api/today")).status, 200);
     assert.equal((await person("GET", "/api/users")).status, 403);
+    assert.equal((await manager("GET", "/api/users?status=active&q=grace")).body.length, 1);
+  });
+
+  await t.test("the login lasts as long as browsers allow", async () => {
+    const { session } = (await person("GET", "/api/auth/get-session")).body;
+    const days = (new Date(session.expiresAt).getTime() - Date.now()) / 86_400_000;
+    assert.ok(days > 399 && days <= 400, `${days} days`);
   });
 
   await t.test("blocked auth endpoints", async () => {
-    assert.equal((await person("POST", "/api/auth/update-user", { companyId: null })).status, 404);
+    assert.equal((await person("POST", "/api/auth/update-user", { name: "X" })).status, 404);
     assert.equal((await person("POST", "/api/auth/change-password", {})).status, 404);
   });
 
   await t.test("other sites cannot act for a manager", async () => {
-    const result = await manager("POST", `/api/users/${personId}/approve`, {}, "https://evil.example");
+    const result = await manager("POST", `/api/users/${personId}/reset-password`, {}, "https://evil.example");
     assert.equal(result.status, 403);
-  });
-
-  await t.test("approval", async () => {
-    const found = await manager("GET", "/api/users?status=pending&q=grace");
-    assert.equal(found.body.length, 1);
-    assert.equal((await manager("PATCH", `/api/users/${personId}`, { role: "manager" })).status, 400);
-    const bad = await manager("POST", `/api/users/${personId}/approve`, { companyId: null, billedTo: "company" });
-    assert.equal(bad.status, 400);
-    const ok = await manager("POST", `/api/users/${personId}/approve`, { companyId, billedTo: "company" });
-    assert.equal(ok.status, 200);
-    assert.equal((await person("GET", "/api/me")).body.status, "active");
-    assert.equal((await person("GET", "/api/users")).status, 403);
-    assert.equal((await manager("DELETE", `/api/users/${personId}`)).status, 404);
   });
 
   await t.test("own profile", async () => {
@@ -91,7 +72,7 @@ test("accounts and people", async (t) => {
     const old = await logIn(phone);
     assert.equal(old.status, 401);
     assert.equal(old.body.error, "The phone number or password is wrong.");
-    const again = { name: "Copy", phone: "250700000009", password: "password-123", companyId };
+    const again = { name: "Copy", phone: "250700000009", password: "password-123" };
     assert.equal((await client()("POST", "/api/auth/sign-up/email", again)).body.error, "That phone number already has an account.");
     assert.equal((await manager("PATCH", `/api/users/${personId}`, { phone })).status, 200);
     assert.equal((await logIn(phone)).status, 200);

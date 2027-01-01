@@ -2,21 +2,12 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, date, index, integer, pgEnum, pgTable, serial, text, time, timestamp, unique } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", ["employee", "manager"]);
-export const statusEnum = pgEnum("user_status", ["pending", "active", "inactive"]);
-export const billedToEnum = pgEnum("billed_to", ["company", "self"]);
-export const payPeriodEnum = pgEnum("pay_period", ["weekly", "biweekly", "monthly", "custom"]);
+export const statusEnum = pgEnum("user_status", ["active", "inactive"]);
 export const invoiceStatusEnum = pgEnum("invoice_status", ["unpaid", "paid"]);
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date());
 const moment = (name: string) => timestamp(name, { withTimezone: true });
-
-export const companies = pgTable("companies", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
-  payPeriod: payPeriodEnum("pay_period").notNull().default("monthly"),
-  createdAt: createdAt(),
-});
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -25,10 +16,8 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   phone: text("phone").notNull().unique(),
-  companyId: integer("company_id").references(() => companies.id, { onDelete: "restrict" }),
-  billedTo: billedToEnum("billed_to").notNull().default("company"),
   role: roleEnum("role").notNull().default("employee"),
-  status: statusEnum("status").notNull().default("pending"),
+  status: statusEnum("status").notNull().default("active"),
   mustChangePassword: boolean("must_change_password").notNull().default(false),
   recoveryCodeHash: text("recovery_code_hash"),
   createdAt: createdAt(),
@@ -105,28 +94,23 @@ export const closingOverrides = pgTable("closing_overrides", {
 
 export const invoices = pgTable("invoices", {
   id: serial("id").primaryKey(),
-  companyId: integer("company_id").references(() => companies.id, { onDelete: "restrict" }),
-  userId: text("user_id").references(() => user.id, { onDelete: "restrict" }),
   periodStart: date("period_start").notNull(),
   periodEnd: date("period_end").notNull(),
+  title: text("title").notNull().default(""),
   total: integer("total").notNull(),
   status: invoiceStatusEnum("status").notNull().default("unpaid"),
-  sentAt: moment("sent_at"),
   paidAt: moment("paid_at"),
   createdAt: createdAt(),
 }, (t) => [
-  check("invoices_one_payer", sql`num_nonnulls(${t.companyId}, ${t.userId}) = 1`),
   check("invoices_period_order", sql`${t.periodEnd} >= ${t.periodStart}`),
 ]);
 
-// Price and payer are copied so later changes never alter past lunches
+// The price is copied so later changes never alter past lunches
 export const lunches = pgTable("lunches", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "restrict" }),
   date: date("date").notNull(),
   price: integer("price").notNull(),
-  billedTo: billedToEnum("billed_to").notNull(),
-  companyId: integer("company_id").references(() => companies.id, { onDelete: "restrict" }),
   addedBy: text("added_by").references(() => user.id),
   invoiceId: integer("invoice_id").references(() => invoices.id, { onDelete: "set null" }),
   createdAt: createdAt(),
@@ -134,5 +118,4 @@ export const lunches = pgTable("lunches", {
   unique("lunches_one_per_day").on(t.userId, t.date),
   index("lunches_date_idx").on(t.date),
   index("lunches_invoice_idx").on(t.invoiceId),
-  check("lunches_company_payer", sql`${t.billedTo} <> 'company' or ${t.companyId} is not null`),
 ]);

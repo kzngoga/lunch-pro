@@ -2,7 +2,7 @@ import { config } from "dotenv";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import { createDb } from "../src/db";
-import { companies, lunchPrices, settings, user } from "../src/db/schema";
+import { lunchPrices, settings, user } from "../src/db/schema";
 import { createAuth } from "../src/lib/create-auth";
 import { cleanPhone, loginEmail } from "../src/lib/phone";
 
@@ -28,21 +28,13 @@ async function main() {
       await db.insert(lunchPrices).values({ effectiveFrom: today, amount: Number(process.env.LUNCH_PRICE ?? 3000) });
     }
 
-    if (process.argv.includes("--sample")) {
-      await db.insert(companies).values([
-        { name: "Northline", payPeriod: "weekly" },
-        { name: "Baobab Studio", payPeriod: "monthly" },
-        { name: "Kite Logistics", payPeriod: "biweekly" },
-      ]).onConflictDoNothing();
-    }
-
     const [existing] = await db.select().from(user).where(eq(user.email, email));
     if (!existing) {
       await createAuth(db).api.signUpEmail({
         body: { email, phone, name: required("MANAGER_NAME"), password: required("MANAGER_PASSWORD") },
       });
     }
-    await db.update(user).set({ role: "manager", status: "active", billedTo: "self" }).where(eq(user.email, email));
+    await db.update(user).set({ role: "manager", status: "active" }).where(eq(user.email, email));
     console.log(existing ? "Manager already existed, access confirmed." : "Manager created.");
   } finally {
     await pool.end();
